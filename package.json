@@ -12,5 +12,6 @@
     "node": ">=22.13"
   },
   "license": "AGPL-3.0-only",
-  "author": "Jayworks Consulting"
+  "author": "Jayworks Consulting",
+  "repository": "https://github.com/olumidebbng/postacross"
 }
