@@ -1,0 +1,16 @@
+{
+  "name": "postacross",
+  "version": "1.0.0",
+  "description": "Local-first social media management: publishing, calendar, queues, approvals, unified inbox, automations, listening, analytics, competitors, reports, link in bio and advocacy.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "AGPL-3.0-only",
+  "author": "Jayworks Consulting"
+}

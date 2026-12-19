@@ -1,0 +1,15 @@
+# Never put real data, keys or backups in a repository
+data/
+*.db
+*.db-wal
+*.db-shm
+.key
+.env
+.env.*
+node_modules/
+*.log
+backup/
+
+# Private to the maintainer
+SHARED-SERVICE-PLAN.md
+.claude/
