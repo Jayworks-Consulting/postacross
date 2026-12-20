@@ -103,7 +103,23 @@ async function publishing({ draft, set }) {
 }
 
 function team() {
-  const off = !isOwner(), members = state.boot.members;
+  const off = !isOwner(), members = state.boot.members, signin = state.boot.signin;
+  const secret = (placeholder, auto = 'new-password') => h('input', { type: 'password', autocomplete: auto, placeholder });
+  const setPassword = (m) => {
+    const p = secret('At least 10 characters'), again = secret('The same again');
+    modal(`Password for ${m.name}`, h('div', {}, field('New password', p, `They sign in with ${m.email || 'their email (add one first)'}.`), field('Repeat it', again),
+      signin ? null : h('div', { class: 'note warn' }, 'This switches sign-in on for everyone. Each person then needs their own password, and the shared password is no longer asked for. Signed-in people can see every workspace.')),
+    { actions: [{ label: 'Cancel' }, { label: 'Save password', kind: 'primary', run: async () => {
+      if (p.value !== again.value) { toast('The two passwords are different.', true); return false; }
+      try { await put(`/members/${m.id}/password`, { password: p.value }); location.reload(); } catch (x) { toast(x.message, true); return false; }
+    } }] });
+  };
+  const changeMine = () => {
+    const old = secret('', 'current-password'), p = secret('At least 10 characters');
+    modal('Change my password', h('div', {}, field('Current password', old), field('New password', p)), { actions: [{ label: 'Cancel' }, { label: 'Change', kind: 'primary', run: async () => {
+      try { await put('/me/password', { current: old.value, password: p.value }); toast('Password changed'); } catch (x) { toast(x.message, true); return false; }
+    } }] });
+  };
   const edit = (m) => {
     const n = h('input', { type: 'text', value: m?.name || '' }), e = h('input', { type: 'email', value: m?.email || '' }), c = h('input', { type: 'color', value: m?.color || '#4f46e5', style: { width: '64px', height: '38px', padding: '3px' } });
     let role = m?.role || 'editor';
@@ -112,13 +128,16 @@ function team() {
       Object.entries(ROLES).map(([k, [l, d]]) => h('label', { class: 'radio-card' }, h('input', { type: 'radio', name: 'role', checked: role === k, onchange: () => { role = k; } }), h('span', {}, h('b', l), h('span', { class: 'hint', style: { display: 'block' } }, d)))),
       field('Colour', c)), { actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Add person', kind: 'primary', run: async () => { const b = { name: n.value, email: e.value, role, color: c.value }; try { m ? await put('/members/' + m.id, b) : await post('/members', b); location.reload(); } catch (x) { toast(x.message, true); return false; } } }] });
   };
-  return group('People', 'Choose who you are with the menu at the bottom of the sidebar.',
+  return group('People', signin ? 'Each person signs in with their email and password.' : 'Choose who you are with the menu at the bottom of the sidebar.',
     h('div', { class: 'list' }, members.map((m) => h('div', { class: 'row', style: { flexWrap: 'nowrap', gap: '12px' } }, avatar(m.name, m.color, 38),
       h('div', { class: 'grow' }, h('b', m.name, m.id === state.member?.id ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'you') : null), h('div', { class: 'small muted truncate' }, m.email || ROLES[m.role]?.[1])),
       h('span', { class: 'badge info' }, ROLES[m.role]?.[0] || m.role),
-      off ? null : h('button', { class: 'btn ghost sm icon', 'aria-label': `Actions for ${m.name}`, 'aria-haspopup': 'menu', onclick: (ev) => menu(ev.currentTarget, [{ label: 'Edit', icon: 'compose', run: () => edit(m) }, { label: 'Remove', icon: 'close', danger: true, run: async () => { if (await confirmBox(`Remove ${m.name}?`, 'Remove') && await guard(() => del('/members/' + m.id))) location.reload(); } }]) }, icon('more'))))),
+      off ? null : h('button', { class: 'btn ghost sm icon', 'aria-label': `Actions for ${m.name}`, 'aria-haspopup': 'menu', onclick: (ev) => menu(ev.currentTarget, [{ label: 'Edit', icon: 'compose', run: () => edit(m) }, { label: m.has_password ? 'Set a new password' : 'Set a password', icon: 'check', run: () => setPassword(m) }, { label: 'Remove', icon: 'close', danger: true, run: async () => { if (await confirmBox(`Remove ${m.name}?`, 'Remove') && await guard(() => del('/members/' + m.id))) location.reload(); } }]) }, icon('more'))))),
     off ? null : h('button', { class: 'btn', style: { marginTop: '14px' }, onclick: () => edit() }, icon('plus'), 'Add person'),
-    h('div', { class: 'note', style: { marginTop: '14px' } }, 'These are labels, not logins: roles limit what each person can do, but anyone at this computer can switch. A shared password for online use is set with POSTACROSS_PASSWORD.'));
+    signin
+      ? h('div', { class: 'row', style: { marginTop: '14px', gap: '8px' } }, h('button', { class: 'btn', onclick: changeMine }, 'Change my password'),
+        off ? null : h('button', { class: 'btn ghost', onclick: async () => { if (await confirmBox('Switch sign-in off? Everyone’s password is removed, and anyone who can open PostAcross can act as any person.', 'Switch off')) { if (await guard(() => del('/signin'))) location.reload(); } } }, 'Switch sign-in off'))
+      : h('div', { class: 'note', style: { marginTop: '14px' } }, 'These are labels, not logins yet: anyone who can open PostAcross can switch person. To require sign-in, give an owner an email, then choose “Set a password” from their menu.'));
 }
 
 async function alerts({ redraw }) {

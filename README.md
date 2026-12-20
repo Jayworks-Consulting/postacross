@@ -6,6 +6,12 @@ No framework, no build step, no dependencies: Node.js, `node:sqlite`, plain HTML
 
 > **Project status: early.** The automated tests pass, but much of the connection to the networks has only been tested against stand-in servers. LinkedIn and Meta (Facebook and Instagram) have been connected to the real services. X, Threads, Pinterest, YouTube, Google Business, TikTok, WhatsApp, alerts and automatic results have not been confirmed live. Try with a test account first.
 
+## Team sign-in
+Under Settings > Team, give an owner an email and choose "Set a password". From then on each person signs in with their own email and password, and their role applies. Everyone who signs in can see every workspace, so give clients a review link instead. Locked out? Start with `POSTACROSS_SIGNIN=off`.
+
+## Stories and sharing
+Facebook and Instagram posts can go out as a story (one picture or video, no caption). This has not been tried against the live services yet. The `extension` folder holds a small browser extension that starts a post from the page you are reading.
+
 ## On your phone
 
 With a public https address, PostAcross can be installed like an app (Android: menu > Install app; iPhone: Share > Add to Home Screen) and can send notifications, which you switch on per device under Settings > Alerts. Notifications show counts only. They have been tried with a desktop browser, not yet confirmed on a phone.

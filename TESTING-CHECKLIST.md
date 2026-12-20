@@ -160,6 +160,20 @@ Needs your public https address.
 - [ ] With the app closed, make a post need approval: a notification arrives within about five minutes
 - [ ] Tapping it opens Approvals
 
+## Team sign-in
+
+- [ ] Set an owner password (Settings > Team), add a second person with their own
+- [ ] In a private window, sign in as them: their role limits apply
+- [ ] Ten wrong passwords locks that email for 15 minutes
+- [ ] On your phone and in the installed app, signing in is remembered
+- [ ] After signing in on your public address, "Reconnect" one account
+
+## Stories and the browser extension
+
+- [ ] Facebook story: one picture, then one video
+- [ ] Instagram story: one picture, then one video (needs the public address)
+- [ ] Load the `extension` folder, click its button on any page: Compose opens with the title and address
+
 ## 15. Sharing and automation
 
 - [ ] Client review link opens on your phone, off your home network; approve a post from it

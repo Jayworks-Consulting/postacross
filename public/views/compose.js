@@ -30,6 +30,11 @@ export default async function render(root, ctx) {
     let pre = null, saved = null;
     try { pre = JSON.parse(sessionStorage.getItem('pf_prefill') || 'null'); sessionStorage.removeItem('pf_prefill'); } catch { /* ignore */ }
     try { saved = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { /* ignore */ }
+    // From the browser extension: added to whatever is already being written, never over it.
+    if (ctx.query.share) {
+      pre = { ...pre, append: ctx.query.share.slice(0, 4000) };
+      history.replaceState(null, '', '#/compose'); // so a reload does not add it again
+    }
     if (saved && !pre?.body) {
       restored = true;
       const { selected = [], media = [], ...rest } = saved;

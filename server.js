@@ -28,6 +28,7 @@ import { HttpError, bad, code, now, DAY } from './lib/util.js';
 import { HOSTED, extraHosts, clientIp, locked, failed, cleared, checkStartup } from './lib/hosting.js';
 import { snapshot } from './lib/backup.js';
 import { db } from './lib/db.js';
+import * as SI from './lib/signin.js';
 
 const PUB = join(ROOT, 'public');
 const INSTALL_FILES = new Map([['/manifest.webmanifest', 'application/manifest+json'], ['/sw.js', 'text/javascript; charset=utf-8'],
@@ -194,6 +195,21 @@ async function reviewRoute(req, res, token, postId) {
   return page(405, 'Method not allowed');
 }
 
+// The sign-in page: a plain form, rendered here so nothing else has to be readable before signing in.
+async function loginRoute(req, res) {
+  const page = (status, body) => send(res, status, body, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': SI.LOGIN_CSP });
+  if (req.method !== 'POST') return page(200, SI.loginPage());
+  let from = '';
+  try { from = req.headers.origin ? new URL(req.headers.origin).host : String(req.headers.host); } catch { /* refused below */ }
+  if (from !== req.headers.host) return page(403, SI.loginPage({ error: 'Open PostAcross and sign in from its own page.' }));
+  const chunks = []; let n = 0;
+  for await (const c of req) { n += c.length; if (n > 4000) return page(413, SI.loginPage({ error: 'That was too long.' })); chunks.push(c); }
+  const f = Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')));
+  const r = SI.signIn(clientIp(req), f.email, f.password);
+  if (r.error) return page(401, SI.loginPage({ error: r.error, email: String(f.email || '').slice(0, 200) }));
+  return send(res, 303, '', { location: '/', 'set-cookie': SI.cookie(req, r.token), 'cache-control': 'no-store' });
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -231,8 +247,16 @@ async function handle(req, res) {
   // The files a phone needs to install the app are fetched without the password. They hold nothing private.
   if (req.method === 'GET' && INSTALL_FILES.has(p)) return send(res, 200, readFileSync(join(PUB, p.slice(1))), { 'content-type': INSTALL_FILES.get(p), 'cache-control': 'no-cache' });
 
-  // ---- Password (if set) for everything else ----
-  if (!authOk(req)) return send(res, 401, 'Password required', { 'www-authenticate': 'Basic realm="PostAcross"' });
+  // ---- Personal sign-in if it is on, otherwise the shared password if one is set, for everything else ----
+  const signin = SI.enabled();
+  let who = null;
+  if (p === '/login') return signin ? await loginRoute(req, res) : send(res, 302, '', { location: '/' });
+  if (signin) {
+    who = SI.memberOf(req);
+    // A network sending you back after "Connect" may arrive without your cookie (a different address). The single-use
+    // state it carries was made by a signed-in owner, and is checked by the callback itself.
+    if (!who && !(req.method === 'GET' && /^\/oauth\/[a-z]+\/callback$/.test(p))) return p.startsWith('/api/') ? json(res, 401, { error: 'Please sign in.' }) : send(res, 302, '', { location: '/login', 'cache-control': 'no-store' });
+  } else if (!authOk(req)) return send(res, 401, 'Password required', { 'www-authenticate': 'Basic realm="PostAcross"' });
 
   if (p === '/oauth/linkedin/callback' && req.method === 'GET') return linkedinCallback(res, url);
   if (p === '/oauth/meta/callback' && req.method === 'GET') return metaCallback(res, url);
@@ -258,9 +282,10 @@ async function handle(req, res) {
     const params = route.re.exec(apiPath).groups || {};
     const query = Object.fromEntries(url.searchParams);
     const memberId = +req.headers['x-member'] || 0;
-    const member = get('SELECT id,name,role,email FROM members WHERE id=?', memberId) || get(`SELECT id,name,role,email FROM members ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, id LIMIT 1`);
+    // Once sign-in is on, who you are comes from the session, never from a header the browser chooses.
+    const member = signin ? who : get('SELECT id,name,role,email FROM members WHERE id=?', memberId) || get(`SELECT id,name,role,email FROM members ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, id LIMIT 1`);
     const wsId = +(req.headers['x-ws'] || query.ws) || get('SELECT id FROM workspaces ORDER BY id LIMIT 1')?.id || 0;
-    const needsWs = !/^\/(boot|workspaces|members|settings|seed)/.test(apiPath);
+    const needsWs = !/^\/(boot|workspaces|members|settings|seed|me\/|logout|signin)/.test(apiPath);
     if (needsWs && !get('SELECT 1 x FROM workspaces WHERE id=?', wsId)) return json(res, 400, { error: 'Create a workspace first.' });
     if (!allowed(member, req.method, apiPath)) return json(res, 403, { error: `Your role (${member?.role || 'none'}) cannot do that.` });
     const body = route.raw || req.method === 'GET' || req.method === 'DELETE' && !+req.headers['content-length'] ? {} : await readJson(req);

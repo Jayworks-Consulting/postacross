@@ -34,6 +34,9 @@ before(async () => {
       if (path === '/me/accounts') return j({ data: [{ id: 'P1', name: 'Coffee Page', access_token: 'PTOKEN1', instagram_business_account: { id: 'IG1', username: 'coffee_ig' } }, ...(twoPages ? [{ id: 'P2', name: 'Other Page', access_token: 'PTOKEN2' }] : [])] });
       if (path === '/P1/feed') return j({ id: 'P1_100' });
       if (path === '/P1/photos') return j({ id: 'ph' + calls.length, post_id: 'P1_200' });
+      if (path === '/P1/photo_stories') return j({ success: true, post_id: 'STORY1' });
+      if (path === '/P1/video_stories') return j(c.b.includes('upload_phase=start') ? { video_id: 'VID7', upload_url: `http://127.0.0.1:${mock.address().port}/upload/VID7` } : { success: true, post_id: 'STORY2' });
+      if (path === '/upload/VID7') return j({ success: true });
       if (path === '/P1_100/comments') return j({ id: 'c1' });
       if (path === '/P1') return j({ name: 'Coffee Page' });
       if (path === '/IG1') return j({ username: 'coffee_ig' });
@@ -199,3 +202,31 @@ test('a pasted token is exchanged for Page tokens, never stored, and only owners
   assert.equal(sec.page_token, 'PTOKEN1');
   assert.doesNotMatch(JSON.stringify(sec), new RegExp(pasted));
 });
+
+test('stories: one picture or video, no caption or first comment', async () => {
+  const story = { format: 'story' };
+  // Earlier tests move these accounts between Pages, so pin them to the stand-in's Page.
+  for (const id of [fb, ig]) run('UPDATE accounts SET secret=? WHERE id=?', seal(JSON.stringify({ page_token: 'PTOKEN1', page_id: 'P1', ig_id: 'IG1' })), id);
+  for (const f of ['s.jpg', 's.mp4']) writeFileSync(join(dir, 'media', f), 'bytes');
+  const pic = media('s.jpg', 'image/jpeg'), vid = media('s.mp4', 'video/mp4');
+  const save = (ids, account) => P.savePost(1, owner(), { body: 'hidden words', first_comment: 'nope', media: ids, targets: [{ account_id: account, settings: story }], mode: 'now' })[0];
+  assert.throws(() => save([pic, vid], fb), /exactly one/);
+  assert.throws(() => save([], ig), /exactly one/);
+  const publish = async (ids, account) => { calls.length = 0; const p = save(ids, account); await P.publishPost(p.id); const t = P.getPost(p.id); assert.equal(t.status, 'published', t.targets[0].error); return t.targets[0]; };
+
+  assert.equal((await publish([pic], fb)).external_id, 'STORY1');
+  assert.ok(!calls.some((c) => c.u.includes('comments') || c.b.includes('hidden words')));
+
+  assert.equal((await publish([vid], fb)).external_id, 'STORY2');
+  const up = calls.find((c) => c.u === '/upload/VID7');
+  assert.equal(up.h.authorization, 'OAuth PTOKEN1');
+  assert.equal(+up.h.file_size, up.b.length);
+
+  videoPolls = 5;
+  await publish([pic], ig);
+  const made = body(calls.find((c) => c.u.startsWith('/IG1/media')));
+  assert.equal(made.media_type, 'STORIES');
+  assert.equal(made.caption, undefined);
+  assert.ok(!calls.some((c) => c.u.includes('comments')));
+});
+

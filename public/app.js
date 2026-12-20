@@ -24,7 +24,7 @@ export async function loadBoot() {
   const b = await get('/boot');
   state.boot = b;
   const savedMember = +localStorage.getItem('pf_member') || 0;
-  state.member = b.members.find((m) => m.id === savedMember) || b.me || b.members[0];
+  state.member = b.signin ? b.me : b.members.find((m) => m.id === savedMember) || b.me || b.members[0];
   const savedWs = +localStorage.getItem('pf_ws') || 0;
   state.ws = b.workspaces.find((w) => w.id === savedWs) || b.workspaces[0] || null;
   if (state.ws) state.accounts = await get('/accounts');
@@ -51,7 +51,9 @@ function renderSide() {
       h('a', { href: '#/' + k, 'aria-current': k === cur ? 'page' : null, onclick: closeSide }, icon(ico), label, badges[k] ? h('span', { class: 'count' }, badges[k]) : null))])),
     h('div', { class: 'side-foot' },
       avatar(state.member?.name, state.member?.color || 'var(--accent)', 32),
-      h('div', { class: 'grow' }, sel(state.boot.members.map((m) => [m.id, `${m.name} (${m.role})`]), state.member?.id, (v) => { localStorage.setItem('pf_member', v); location.reload(); }, { 'aria-label': 'Acting as' })),
+      state.boot.signin
+        ? h('div', { class: 'grow', style: { minWidth: 0 } }, h('div', { class: 'truncate' }, state.member?.name), h('button', { class: 'btn ghost sm', onclick: async () => { try { await post('/logout'); } catch { /* signed out anyway */ } location.reload(); } }, 'Sign out'))
+        : h('div', { class: 'grow' }, sel(state.boot.members.map((m) => [m.id, `${m.name} (${m.role})`]), state.member?.id, (v) => { localStorage.setItem('pf_member', v); location.reload(); }, { 'aria-label': 'Acting as' })),
       h('button', { class: 'btn ghost icon', 'aria-label': 'Switch light or dark', title: 'Light or dark', onclick: toggleTheme }, icon('moon'))));
   side.querySelector('.nav').scrollTop = scroll;
   renderTabbar(cur);

@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Share to PostAcross",
+  "version": "1.0.0",
+  "description": "Start a PostAcross draft from the page you are reading.",
+  "icons": { "192": "icon.png" },
+  "action": { "default_title": "Share this page to PostAcross", "default_icon": "icon.png" },
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "permissions": ["activeTab", "contextMenus", "storage"]
+}

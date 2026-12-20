@@ -39,6 +39,8 @@ export async function api(method, path, body, opts = {}) {
   const res = await fetch(url, init);
   let data = null;
   try { data = await res.json(); } catch { /* empty */ }
+  // Signed out elsewhere, or the session ran out: reloading shows the sign-in page.
+  if (res.status === 401 && state.boot?.signin) location.reload();
   if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
   return data;
 }
