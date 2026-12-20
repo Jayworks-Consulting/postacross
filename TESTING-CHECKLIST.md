@@ -179,6 +179,7 @@ Needs your public https address.
 ## 15. Sharing and automation
 
 - [ ] Client review link opens on your phone, off your home network; approve a post from it
+- [ ] Facebook and Instagram: in Analytics, switch on figures and tick the extra permission; a day later "Whole Page and account figures" on the followers tab matches Meta Business Suite (the Page needs 100 likes)
 - [ ] RSS auto-draft: a new article becomes a draft within an hour or two
 - [ ] API key: list accounts and create a draft
 - [ ] Connect Claude or another assistant to `/mcp` with a drafts-only key and ask for a draft

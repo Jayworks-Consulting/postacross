@@ -91,3 +91,29 @@ test('a broken connection stops after three posts', async () => {
   assert.ok(calls.length <= 7, `${calls.length} calls`);
   assert.ok(!ST.due().includes(id), 'waits before trying again');
 });
+
+test('whole Page and account figures are kept by day, only with the extra permission, and never made up', async () => {
+  const A = await import('../lib/analytics.js');
+  const fb = account('facebook_page', { page_token: 't', page_id: 'PG' });
+  const at = (ago) => new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10) + 'T08:00:00+0000';
+  const metric = (name, value) => ({ name, period: 'day', values: [{ value, end_time: at(1) }] });
+  replies = { '/PG/insights': { data: [metric('page_media_view', 40), metric('page_total_media_view_unique', 25)] }, '/PG?': { followers_count: 5 } };
+  calls.length = 0;
+  await fetchIt(fb);
+  assert.ok(!calls.some((u) => u.includes('insights')), 'no insights call without the permission');
+  ST.setStats(ws, fb, { detail: true });
+  assert.equal((await fetchIt(fb)).error, '');
+  const row = () => get('SELECT * FROM account_insights WHERE account_id=?', fb);
+  assert.deepEqual([row().day, row().views, row().reach, row().engagements], [at(2).slice(0, 10), 40, 25, null]);
+  replies['/PG/insights'] = { data: [] };
+  await fetchIt(fb);
+  assert.equal(row().views, 40, 'an empty answer does not wipe what was there');
+
+  const ig = account('instagram', { page_token: 't', page_id: 'P', ig_id: 'IG9' });
+  ST.setStats(ws, ig, { detail: true });
+  replies = { '/IG9/insights': { data: [{ name: 'views', total_value: { value: 10 } }, { name: 'reach', total_value: { value: 8 } }] }, '/IG9?': { followers_count: 3 } };
+  await fetchIt(ig);
+  const shown = A.pageFigures(ws).find((a) => a.account_id === ig);
+  assert.deepEqual([shown.days.length, shown.views, shown.avgReach, shown.engagements], [2, 20, 8, null]);
+});
+

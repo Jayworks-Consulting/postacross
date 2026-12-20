@@ -175,7 +175,7 @@ async function content(q) {
 }
 
 async function audience(q, S, redo) {
-  const g = (await get('/analytics/overview', q)).growth;
+  const { growth: g, pages } = await get('/analytics/overview', q);
   const add = () => {
     const acc = sel(state.accounts.map((a) => [a.id, a.name]), state.accounts[0]?.id), d = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) }), f = h('input', { type: 'number', min: 0 });
     modal('Record follower count', h('div', {}, field('Account', acc), field('Date', d), field('Followers', f, 'Type the count shown on the network. Record it weekly and the growth charts fill in.')), { actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'primary', run: async () => { const r = await guard(() => post('/followers', { account_id: acc.value, day: d.value, followers: f.value })); if (!r) return false; if (r.errors?.length) { toast(r.errors[0].error, true); return false; } redo(); } }] });
@@ -186,7 +186,17 @@ async function audience(q, S, redo) {
     g.length ? h('div', { class: 'grid g2' }, g.map((a) => h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'row' }, netTile(a.network, 30), h('b', a.name)), sourceBadge(a.source)),
       h('div', { class: 'row', style: { margin: '10px 0' } }, h('div', { class: 'big' }, fmtNum(a.points.at(-1).followers)), a.change == null ? null : h('span', { class: 'badge ' + (a.change > 0 ? 'good' : a.change < 0 ? 'bad' : '') }, `${a.change >= 0 ? '+' : ''}${fmtNum(a.change)} (${fmtPct(a.changePct)})`)),
       lineChart([{ name: a.name, color: netInfo(a.network).color === '#111827' || netInfo(a.network).color === '#0f172a' ? 'var(--ink-2)' : netInfo(a.network).color, points: a.points.map((p) => ({ x: p.day, y: p.followers })) }], { title: `${a.name} followers` })))) : empty('No follower counts yet', 'Record each account’s follower count weekly to chart growth.', null, 'trend'),
-    basis('Follower counts are fetched from the network, or typed or imported by you. Change is the difference between the first and last recorded count.'));
+    basis('Follower counts are fetched from the network, or typed or imported by you. Change is the difference between the first and last recorded count.'),
+    pages.length ? h('h2', 'Whole Page and account figures') : null,
+    pages.length ? h('div', { class: 'grid g2' }, pages.map(pageCard)) : null,
+    pages.length ? basis('Measured by Meta, fetched for the last 28 days at most; only days PostAcross has fetched are counted. Instagram reach is Meta’s own estimate.') : null);
+}
+
+function pageCard(a) {
+  const stat = (v, label) => h('div', {}, h('div', { class: 'big' }, v == null ? '–' : fmtNum(v)), h('div', { class: 'small muted' }, label));
+  return h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'row' }, netTile(a.network, 30), h('b', a.name)), h('span', { class: 'small muted' }, `${a.days.length} day${a.days.length === 1 ? '' : 's'}`)),
+    h('div', { class: 'row', style: { gap: '28px', margin: '10px 0' } }, stat(a.views, 'views'), stat(a.avgReach, 'average daily reach'), stat(a.engagements, 'engagements')),
+    lineChart([{ name: 'Views', color: netInfo(a.network).color, points: a.days.filter((d) => d.views != null).map((d) => ({ x: d.day, y: d.views })) }], { title: `${a.name} daily views` }));
 }
 
 // Which accounts have their figures fetched for them.
