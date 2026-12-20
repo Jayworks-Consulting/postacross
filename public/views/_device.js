@@ -37,9 +37,12 @@ async function turnOn(key) {
 }
 
 export async function deviceCard(a, redraw, group) {
+  // The screens load from disk, so after an update they can be newer than the program still running.
+  if (!a.devices) return group('Notifications on your phone or computer', '', h('div', { class: 'note' }, 'PostAcross was updated but the old copy is still running. Close it, start it again, then reload this page.'));
   const why = blocker();
   let mine = '';
-  if (!why) { const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (sub) mine = await hex(sub.endpoint); }
+  // A browser that cannot say whether it is subscribed must not stop the Alerts tab from opening.
+  if (!why) try { const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription(); if (sub) mine = await hex(sub.endpoint); } catch { /* treated as not yet on */ }
   const here = a.devices.some((d) => d.id === mine);
   return group('Notifications on your phone or computer', 'Turn this on from each phone or computer that should be told. Notifications show counts only. To install PostAcross like an app, use your browser’s “Install app” or “Add to Home Screen”.',
     why ? h('div', { class: 'note' }, why) : null,

@@ -8,7 +8,7 @@ No framework, no build step, no dependencies: Node.js, `node:sqlite`, plain HTML
 
 ## On your phone
 
-With a public https address, PostAcross can be installed like an app (Android: menu > Install app; iPhone: Share > Add to Home Screen) and can send notifications, which you switch on per device under Settings > Alerts. Notifications show counts only. A test notification has arrived on one phone and in desktop Edge; other phones and browsers are not confirmed.
+With a public https address, PostAcross can be installed like an app (Android: menu > Install app; iPhone: Share > Add to Home Screen) and can send notifications, which you switch on per device under Settings > Alerts. Notifications show counts only. They have been tried with a desktop browser, not yet confirmed on a phone.
 
 ## What it does
 
