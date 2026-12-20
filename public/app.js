@@ -196,5 +196,7 @@ async function main() {
   await route();
   refreshBadges();
   setInterval(refreshBadges, 60000);
+  // Lets phones install the app and receive notifications. Only works over https or on this computer.
+  navigator.serviceWorker?.register('/sw.js').catch(() => {});
 }
 main();

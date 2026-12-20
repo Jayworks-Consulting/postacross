@@ -1,5 +1,6 @@
 import { h, state, get, post, put, del, mount, empty, guard, toast, modal, field, sel, copy, confirmBox, promptBox, menu, avatar, download, icon, netTile } from '../ui.js';
 import { applyAccent, bumpBadges } from '../app.js';
+import { deviceCard } from './_device.js';
 
 const SECTIONS = [['workspace', 'Workspace', 'home'], ['publishing', 'Publishing', 'send'], ['team', 'Team', 'approve'], ['alerts', 'Alerts', 'alert'], ['connect', 'Integrations', 'plug'], ['api', 'API and assistants', 'bolt'], ['appearance', 'Appearance', 'moon'], ['data', 'Data and backup', 'file']];
 const WS_KEYS = ['name', 'brand_name', 'color', 'tz', 'require_approval', 'link_mode', 'utm_medium', 'public_base_url'];
@@ -138,11 +139,14 @@ async function alerts({ redraw }) {
   const bot = input('', { type: 'password', placeholder: t.token_set ? 'Saved. Type to replace it.' : '123456:ABC…' }), chat = input(t.chat_id, { placeholder: 'A number' });
   const events = { ...a.events };
 
+  const device = await deviceCard(a, redraw, group);
+
   return h('div', { class: 'col gap-lg' },
     a.error ? h('div', { class: 'note bad', style: { overflowWrap: 'anywhere' } }, h('b', 'The last alert had a problem. '), a.error) : null,
     group('Tell me when', 'Alerts are sent only while PostAcross is running, at most one every five minutes.',
       [['failed', 'A post fails or needs posting by hand'], ['approval', 'A post is waiting for approval'], ['message', 'A new comment or message arrives'], ['connection', 'An account needs reconnecting']].map(([k, l]) => toggle(l, null, events[k], (v) => { events[k] = v; put_({ events }); }))),
-    group('Phone notification', 'The quickest to set up. Install the free “ntfy” app, then subscribe to your private topic. Alerts here show counts only, and anyone who knows the topic can read them.',
+    device,
+    group('ntfy app', 'Another way to get phone alerts. Install the free “ntfy” app, then subscribe to your private topic. Alerts here show counts only, and anyone who knows the topic can read them.',
       badge(a.push.on), a.push.on ? copyRow('Subscribe to this topic in the ntfy app', a.push.topic) : null,
       h('div', { class: 'row', style: { gap: '8px' } }, a.push.on ? [h('button', { class: 'btn', onclick: () => guard(() => post('/alerts/test', { channel: 'push' }), 'Test sent') }, 'Send a test'), h('button', { class: 'btn ghost', onclick: () => put_({ push: { on: false } }, 'Switched off') }, 'Switch off')]
         : h('button', { class: 'btn primary', onclick: () => put_({ push: { on: true } }, 'Switched on') }, 'Switch on'))),

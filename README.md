@@ -6,6 +6,10 @@ No framework, no build step, no dependencies: Node.js, `node:sqlite`, plain HTML
 
 > **Project status: early.** The automated tests pass, but much of the connection to the networks has only been tested against stand-in servers. LinkedIn and Meta (Facebook and Instagram) have been connected to the real services. X, Threads, Pinterest, YouTube, Google Business, TikTok, WhatsApp, alerts and automatic results have not been confirmed live. Try with a test account first.
 
+## On your phone
+
+With a public https address, PostAcross can be installed like an app (Android: menu > Install app; iPhone: Share > Add to Home Screen) and can send notifications, which you switch on per device under Settings > Alerts. Notifications show counts only. A test notification has arrived on one phone and in desktop Edge; other phones and browsers are not confirmed.
+
 ## What it does
 
 - **Publishing:** calendar, weekly queue, bulk upload from CSV, per-network text and settings, first comment, image cropping, evergreen recycling, RSS to drafts.

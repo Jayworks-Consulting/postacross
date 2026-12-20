@@ -30,6 +30,8 @@ import { snapshot } from './lib/backup.js';
 import { db } from './lib/db.js';
 
 const PUB = join(ROOT, 'public');
+const INSTALL_FILES = new Map([['/manifest.webmanifest', 'application/manifest+json'], ['/sw.js', 'text/javascript; charset=utf-8'],
+  ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png']]);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 // First-run basics: an ingest token and a default owner.
@@ -225,6 +227,9 @@ async function handle(req, res) {
   const keyJson = (res, status, obj, headers = {}) => send(res, status, JSON.stringify(obj), { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
   if (p === '/public/v1' || p.startsWith('/public/v1/')) return await handlePublic(req, res, url, { json: keyJson });
   if (p === '/mcp') return await handleMcp(req, res, url, { json: keyJson, send, hostOk });
+
+  // The files a phone needs to install the app are fetched without the password. They hold nothing private.
+  if (req.method === 'GET' && INSTALL_FILES.has(p)) return send(res, 200, readFileSync(join(PUB, p.slice(1))), { 'content-type': INSTALL_FILES.get(p), 'cache-control': 'no-cache' });
 
   // ---- Password (if set) for everything else ----
   if (!authOk(req)) return send(res, 401, 'Password required', { 'www-authenticate': 'Basic realm="PostAcross"' });
