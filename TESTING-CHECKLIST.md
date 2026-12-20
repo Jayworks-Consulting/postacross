@@ -40,8 +40,7 @@ Redirect: `/oauth/linkedin/callback`. Needs both "Share on LinkedIn" and "Sign I
 - [ ] Post with a link: the link works and clicks are counted
 - [ ] First comment appears under the post
 - [ ] Note the connection date. It lasts about 60 days, then needs Reconnect.
-
-Video is not supported.
+- [ ] A post with one short MP4 video (30 MB at most): it appears and plays
 
 ## 3. LinkedIn company Page
 
@@ -74,8 +73,7 @@ Redirect: `/oauth/x/callback`. App set to "Read and write". **Check your plan an
 - [ ] E: more than 280 characters is refused
 - [ ] Four pictures in one post
 - [ ] A day later, post again: the connection should renew by itself
-
-Video is not supported.
+- [ ] A post with one short MP4 video (30 MB at most): it appears and plays
 
 ## 7. Quick ones
 

@@ -10,7 +10,7 @@ No framework, no build step, no dependencies: Node.js, `node:sqlite`, plain HTML
 Under Settings > Team, give an owner an email and choose "Set a password". From then on each person signs in with their own email and password, and their role applies. You can limit each person to certain workspaces; for clients who only need to approve posts, a review link is simpler. Locked out? Start with `POSTACROSS_SIGNIN=off`.
 
 ## Stories and sharing
-Facebook and Instagram posts can go out as a story (one picture or video, no caption). This has not been tried against the live services yet. The `extension` folder holds a small browser extension that starts a post from the page you are reading.
+Facebook and Instagram posts can go out as a story (one picture or video, no caption). This has not been tried against the live services yet. Video posts to X and LinkedIn are also new and untried live (one video per post, 30 MB at most). The `extension` folder holds a small browser extension that starts a post from the page you are reading.
 
 ## On your phone
 

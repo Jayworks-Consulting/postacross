@@ -17,7 +17,7 @@ const P = await import('../lib/posts.js');
 const { createServer } = await import('../server.js');
 
 const calls = [];
-let mock, app, acc, tweetStatus = 200, refreshCount = 0;
+let mock, app, acc, tweetStatus = 200, videoState = 'succeeded', refreshCount = 0;
 const owner = () => get('SELECT * FROM members WHERE id=1');
 const secOf = () => JSON.parse(open(get('SELECT secret FROM accounts WHERE id=?', acc).secret));
 const setSec = (o) => run('UPDATE accounts SET secret=? WHERE id=?', seal(JSON.stringify(o)), acc);
@@ -41,6 +41,10 @@ before(async () => {
       if (req.url === '/2/users/me') return j({ data: { id: '42', username: 'coffee' } });
       if (req.url === '/2/media/upload') return j({ data: { id: 'MEDIA1' } });
       if (req.url === '/2/media/metadata') return j({});
+      if (req.url === '/2/media/upload/initialize') return j({ data: { id: 'VID1' } });
+      if (req.url === '/2/media/upload/VID1/append') return j({});
+      if (req.url === '/2/media/upload/VID1/finalize') return j({ data: { id: 'VID1', processing_info: { state: 'pending', check_after_secs: 0 } } });
+      if (req.url.startsWith('/2/media/upload?command=STATUS')) return j({ data: { processing_info: { state: videoState } } });
       if (req.url === '/2/tweets') return tweetStatus === 200 ? j({ data: { id: 'T' + calls.length } }, 201) : j({ title: 'CreditsDepleted', detail: 'Your enrolled account does not have any credits' }, tweetStatus);
       j({}, 404);
     });
@@ -102,12 +106,20 @@ test('image post uploads first, attaches media ids; first comment is a reply', a
   assert.ok(calls.some((x) => x.u === '/2/media/metadata'));
 });
 
-test('video is refused with a clear message', async () => {
-  const mid = Number(run(`INSERT INTO media(ws,filename,mime,size,file,created_at) VALUES(1,'v.mp4','video/mp4',2,'a.png',?)`, Date.now()).lastInsertRowid);
-  const t = await post('video', { media: [mid] });
-  assert.match(t.targets[0].error, /Video/);
+test('a video goes up in pieces, is processed, then attached; failures post nothing', async () => {
+  writeFileSync(join(dir, 'media', 'v.mp4'), Buffer.alloc(5 * 1024 * 1024));
+  const mid = Number(run(`INSERT INTO media(ws,filename,mime,size,file,created_at) VALUES(1,'v.mp4','video/mp4',?,'v.mp4',?)`, 5 * 1024 * 1024, Date.now()).lastInsertRowid);
+  calls.length = 0;
+  assert.equal((await post('video', { media: [mid] })).targets[0].status, 'published');
+  assert.deepEqual(JSON.parse(calls.find((c) => c.u === '/2/media/upload/initialize').b), { media_type: 'video/mp4', total_bytes: 5242880, media_category: 'tweet_video' });
+  assert.equal(calls.filter((c) => c.u === '/2/media/upload/VID1/append').length, 2);
+  assert.deepEqual(JSON.parse(calls.find((c) => c.u === '/2/tweets').b).media, { media_ids: ['VID1'] });
+  videoState = 'failed'; calls.length = 0;
+  const bad = await post('broken video', { media: [mid] });
+  assert.match(bad.targets[0].error, /could not process/);
+  assert.ok(!calls.some((c) => c.u === '/2/tweets'));
+  videoState = 'succeeded';
 });
-
 test('an expired access token refreshes once, saves the rotated pair, even with two posts at once', async () => {
   setSec({ ...secOf(), expires_at: Date.now() - 1000 });
   refreshCount = 0;

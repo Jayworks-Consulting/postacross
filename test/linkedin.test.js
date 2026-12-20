@@ -29,6 +29,10 @@ before(async () => {
       if (req.url === '/v2/userinfo') return j(200, { sub: 'abc123', name: 'Test Person' });
       if (req.url.startsWith('/rest/images?action=initializeUpload')) return j(200, { value: { uploadUrl: `${base}/upload/1`, image: 'urn:li:image:XYZ' } });
       if (req.url === '/upload/1') { res.writeHead(201); return res.end(); }
+      if (req.url === '/rest/videos?action=initializeUpload') return j(200, { value: { video: 'urn:li:video:V1', uploadToken: '', uploadInstructions: [{ uploadUrl: `${base}/part/1`, firstByte: 0, lastByte: 3 }, { uploadUrl: `${base}/part/2`, firstByte: 4, lastByte: 5 }] } });
+      if (req.url.startsWith('/part/')) { res.writeHead(200, { etag: `"tag${req.url.slice(6)}"` }); return res.end(); }
+      if (req.url === '/rest/videos?action=finalizeUpload') return j(200, {});
+      if (req.url === '/rest/videos/urn%3Ali%3Avideo%3AV1') return j(200, { status: 'AVAILABLE' });
       if (req.url === '/rest/posts') return j(201, {}, { 'x-restli-id': 'urn:li:share:777' });
       j(404, {});
     });
@@ -139,4 +143,17 @@ test('Page sign-in asks only for the posting scope by default, and a custom scop
   assert.equal(LI.cleanScopes('w_organization_social, rw_organization_admin'), 'w_organization_social rw_organization_admin');
   assert.throws(() => LI.cleanScopes('w_organization_social; drop'), /lowercase/);
   assert.throws(() => LI.cleanScopes('https://evil'), /lowercase/);
+});
+
+test('a video is sent in the parts LinkedIn asks for, finished with their receipts, then posted', async () => {
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(join(dir, 'media', 'v.mp4'), 'abcdef');
+  const before = calls.length;
+  const r = await LI.publish({ cfg: { access_token: 'AT', author_urn: 'urn:li:person:abc123' }, text: 'Watch', title: 'Our roast', media: [{ path: join(dir, 'media', 'v.mp4'), mime: 'video/mp4', filename: 'v.mp4' }] });
+  assert.equal(r.id, 'urn:li:share:777');
+  const mine = calls.slice(before);
+  assert.deepEqual(mine.filter((c) => c.u.startsWith('/part/')).map((c) => c.b), ['abcd', 'ef']);
+  assert.deepEqual(JSON.parse(mine.find((c) => c.u.endsWith('finalizeUpload')).b).finalizeUploadRequest.uploadedPartIds, ['tag1', 'tag2']);
+  assert.deepEqual(JSON.parse(mine.find((c) => c.u === '/rest/posts').b).content, { media: { id: 'urn:li:video:V1', title: 'Our roast' } });
+  await assert.rejects(() => LI.publish({ cfg: { access_token: 'AT', author_urn: 'urn:li:person:a' }, text: 'x', media: [{ mime: 'video/webm' }] }), /MP4/);
 });
