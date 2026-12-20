@@ -94,7 +94,7 @@ async function media(list, redo) {
   }
   const drawBar = () => mount(bar, picked.size ? h('div', { class: 'ib-bulk pick-bar' }, h('b', { class: 'small' }, `${picked.size} selected`), h('span', { class: 'right' }),
     h('button', { class: 'btn sm primary', onclick: () => useIn({ media: [...picked] }) }, 'Use in a post'),
-    h('button', { class: 'btn sm danger', onclick: async () => { if (!(await confirmBox(`Delete ${picked.size} file${picked.size > 1 ? 's' : ''}? Posts that use them lose them.`, 'Delete'))) return; for (const id of picked) await guard(() => del('/r/media/' + id)); redo(); } }, 'Delete'),
+    h('button', { class: 'btn sm danger', onclick: async () => { if (!(await confirmBox(`Delete ${picked.size} file${picked.size > 1 ? 's' : ''}? Files used by a post waiting to go out are kept. Other posts lose the ones you delete.`, 'Delete'))) return; for (const id of picked) await guard(() => del('/r/media/' + id)); redo(); } }, 'Delete'),
     h('button', { class: 'btn ghost sm', onclick: () => { picked.clear(); draw(); } }, 'Clear')) : null);
   function draw() {
     const rows = list.filter((m) => (!kind || (kind === 'video') === isVideo(m)) && (!q || `${m.filename} ${m.alt} ${(m.tags || []).join(' ')}`.toLowerCase().includes(q)));

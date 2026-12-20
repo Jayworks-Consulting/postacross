@@ -88,7 +88,7 @@ Every figure is labelled **measured** (numbers you entered or imported, clicks c
 
 ## Roles
 
-Owner (everything), Editor (content, no settings or accounts), Approver/client (review only), Viewer (read only). PostAcross has no passwords of its own: choose who you are with "Acting as". For online use, set `POSTACROSS_PASSWORD`.
+Owner (everything), Editor (content, no settings or accounts), Approver/client (review only), Viewer (read only). Until you turn on [team sign-in](#team-sign-in), there are no personal passwords: anyone who can open PostAcross chooses who they are with "Acting as", so roles guide your team rather than stop them. For online use, set `POSTACROSS_PASSWORD`.
 
 ## Hosting it online
 
