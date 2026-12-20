@@ -189,14 +189,14 @@ async function audience(q, S, redo) {
     basis('Follower counts are fetched from the network, or typed or imported by you. Change is the difference between the first and last recorded count.'),
     pages.length ? h('h2', 'Whole Page and account figures') : null,
     pages.length ? h('div', { class: 'grid g2' }, pages.map(pageCard)) : null,
-    pages.length ? basis('Measured by Meta, fetched for the last 28 days at most; only days PostAcross has fetched are counted. Instagram reach is Meta’s own estimate.') : null);
+    pages.length ? basis('Measured by each network. Covers up to the last 28 days, counting only days PostAcross has fetched. Instagram reach is Meta’s own estimate. LinkedIn figures leave out sponsored activity, and its engagements are likes, comments, reposts and clicks added together.') : null);
 }
 
 function pageCard(a) {
   const stat = (v, label) => h('div', {}, h('div', { class: 'big' }, v == null ? '–' : fmtNum(v)), h('div', { class: 'small muted' }, label));
   return h('div', { class: 'card' }, h('div', { class: 'row between' }, h('div', { class: 'row' }, netTile(a.network, 30), h('b', a.name)), h('span', { class: 'small muted' }, `${a.days.length} day${a.days.length === 1 ? '' : 's'}`)),
-    h('div', { class: 'row', style: { gap: '28px', margin: '10px 0' } }, stat(a.views, 'views'), stat(a.avgReach, 'average daily reach'), stat(a.engagements, 'engagements')),
-    lineChart([{ name: 'Views', color: netInfo(a.network).color, points: a.days.filter((d) => d.views != null).map((d) => ({ x: d.day, y: d.views })) }], { title: `${a.name} daily views` }));
+    h('div', { class: 'row', style: { gap: '28px', margin: '10px 0' } }, stat(a.views, a.network === 'linkedin' ? 'impressions' : 'views'), stat(a.avgReach, 'average daily reach'), stat(a.engagements, 'engagements')),
+    lineChart([{ name: a.network === 'linkedin' ? 'Impressions' : 'Views', color: netInfo(a.network).color, points: a.days.filter((d) => d.views != null).map((d) => ({ x: d.day, y: d.views })) }], { title: `${a.name} daily ${a.network === 'linkedin' ? 'impressions' : 'views'}` }));
 }
 
 // Which accounts have their figures fetched for them.
@@ -213,6 +213,8 @@ async function sources(q, S, redo) {
     h('p', { class: 'small muted', style: { margin: '8px 0 0' } }, c.note),
     c.on && c.detailLabel ? h('label', { class: 'check', style: { marginTop: '8px' } }, h('input', { type: 'checkbox', checked: c.detail, disabled: !owner, onchange: (e) => set(c, { detail: e.target.checked }, 'Saved') }), `Also fetch ${c.detailLabel}`) : null,
     c.on && c.detail && c.scopes.length && (c.error || !c.checked_at) ? h('div', { class: 'note warn', style: { marginTop: '10px' } }, 'Add this permission to your developer app, then reconnect in ', h('a', { href: '#/accounts' }, 'Accounts'), ': ', h('code', {}, c.scopes.join(', '))) : null,
+    c.on && c.pageLabel ? h('label', { class: 'check', style: { marginTop: '8px' } }, h('input', { type: 'checkbox', checked: c.page, disabled: !owner, onchange: (e) => set(c, { page: e.target.checked }, 'Saved') }), `Also fetch ${c.pageLabel}`) : null,
+    c.on && c.page && c.pageScopes.length && (c.error || !c.checked_at) ? h('div', { class: 'note warn', style: { marginTop: '10px' } }, 'This needs a wider permission, which also lets an app manage the Page. If your developer app has it, reconnect in ', h('a', { href: '#/accounts' }, 'Accounts'), ': ', h('code', {}, c.pageScopes.join(', '))) : null,
     c.on ? h('div', { class: 'row between', style: { marginTop: '10px', gap: '8px' } }, h('span', { class: 'small ' + (c.error ? 'bad-text' : 'muted'), style: { minWidth: 0, overflowWrap: 'anywhere' } }, c.error || (c.checked_at ? 'Checked ' + ago(c.checked_at) : 'Waiting for the first check')),
       owner ? h('button', { class: 'btn sm', onclick: async (e) => { e.target.disabled = true; const r = await guard(() => post(`/accounts/${c.id}/stats`)); if (r) toast(r.error || `${r.updated} post${r.updated === 1 ? '' : 's'} updated`, !!r.error); redo(); } }, 'Refresh now') : null) : null);
   return h('div', {}, owner ? null : h('div', { class: 'note', style: { marginBottom: '14px' } }, 'Only the workspace owner can change these.'),

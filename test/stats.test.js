@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
-Object.assign(process.env, { POSTACROSS_META_GRAPH: base, POSTACROSS_X_API: base });
+Object.assign(process.env, { POSTACROSS_META_GRAPH: base, POSTACROSS_X_API: base, POSTACROSS_LINKEDIN_API: base });
 
 const { get, run } = await import('../lib/db.js');
 const ST = await import('../lib/stats.js');
@@ -115,5 +115,22 @@ test('whole Page and account figures are kept by day, only with the extra permis
   await fetchIt(ig);
   const shown = A.pageFigures(ws).find((a) => a.account_id === ig);
   assert.deepEqual([shown.days.length, shown.views, shown.avgReach, shown.engagements], [2, 20, 8, null]);
+});
+
+test('LinkedIn Page figures need their own switch and permission', async () => {
+  const id = account('linkedin_page', { access_token: 'a', author_urn: 'urn:li:organization:5', expires_at: Date.now() + 3600000 });
+  ST.setStats(ws, id, { detail: true });
+  const start = Math.floor(Date.now() / 86400000 - 1) * 86400000;
+  replies = { '/rest/organizationalEntityShareStatistics': { elements: [{ timeRange: { start }, totalShareStatistics: { impressionCount: 300, uniqueImpressionsCount: 200, likeCount: 4, commentCount: 1, shareCount: 2, clickCount: 3 } }] }, '/rest/networkSizes': { firstDegreeSize: 11 } };
+  const row = () => get('SELECT * FROM account_insights WHERE account_id=?', id);
+  const scopes = () => ST.extraScopes(get('SELECT * FROM accounts WHERE id=?', id));
+  calls.length = 0;
+  await fetchIt(id);
+  assert.ok(!calls.some((u) => u.includes('organizationalEntity')) && !row());
+  assert.deepEqual(scopes(), ['r_organization_social']);
+  ST.setStats(ws, id, { page: true });
+  assert.ok(scopes().includes('rw_organization_admin'));
+  assert.equal((await fetchIt(id)).error, '');
+  assert.deepEqual([row().day, row().views, row().reach, row().engagements], [new Date(start).toISOString().slice(0, 10), 300, 200, 10]);
 });
 
