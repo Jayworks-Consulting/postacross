@@ -9,7 +9,7 @@ Never paste passwords, tokens or secrets into a bug report or a chat.
 - [ ] Copy your `data` folder somewhere safe (with PostAcross stopped).
 - [ ] Start PostAcross and create a workspace for testing. The sample workspace cannot post anywhere.
 - [ ] Set your time zone in Settings.
-- [ ] Have ready: one JPG, one PNG, one short MP4 (under 30 MB), and a second account on each network to comment and message from.
+- [ ] Have ready: one JPG, one PNG, one short MP4 (under 30 MB) and one larger one (80 to 150 MB), and a second account on each network to comment and message from.
 - [ ] For Instagram, Threads, TikTok and WhatsApp: set a public https address in Settings > Publishing (tunnel or Railway), and set a long `POSTACROSS_PASSWORD` first.
 
 On each network, the account's setup steps are on the **Accounts** screen. Copy redirect addresses from there exactly.
@@ -40,7 +40,7 @@ Redirect: `/oauth/linkedin/callback`. Needs both "Share on LinkedIn" and "Sign I
 - [ ] Post with a link: the link works and clicks are counted
 - [ ] First comment appears under the post
 - [ ] Note the connection date. It lasts about 60 days, then needs Reconnect.
-- [ ] A post with one short MP4 video (30 MB at most): it appears and plays
+- [ ] A post with one short MP4 video (200 MB at most): it appears and plays
 
 ## 3. LinkedIn company Page
 
@@ -73,7 +73,7 @@ Redirect: `/oauth/x/callback`. App set to "Read and write". **Check your plan an
 - [ ] E: more than 280 characters is refused
 - [ ] Four pictures in one post
 - [ ] A day later, post again: the connection should renew by itself
-- [ ] A post with one short MP4 video (30 MB at most): it appears and plays
+- [ ] A post with one short MP4 video (200 MB at most): it appears and plays
 
 ## 7. Quick ones
 
@@ -100,6 +100,8 @@ Redirect: `/oauth/pinterest/callback`. A new app has trial access.
 - [ ] The board list loads, and the pin lands on the chosen board
 - [ ] Title and link are correct
 - [ ] While signed out, check the pin is visible to others
+
+- [ ] A video pin, once with a cover picture attached and once without
 
 ## 10. YouTube
 

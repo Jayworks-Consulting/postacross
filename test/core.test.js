@@ -338,3 +338,19 @@ test('bulk rows: a check creates nothing, drafts stay drafts, past dates and mis
   assert.equal(get('SELECT status s FROM posts WHERE ws=?', w).s, 'draft');
   assert.equal(count(), 1);
 });
+
+test('uploads are written as they arrive, videos may be large, and an oversized file leaves nothing behind', async () => {
+  const { Readable } = await import('node:stream');
+  const { readdirSync } = await import('node:fs');
+  const { storeMedia, MAX_BYTES } = await import('../lib/media.js');
+  const { DATA, get } = await import('../lib/db.js');
+  const send = (size, headers = {}) => Object.assign(Readable.from((function* () { for (let left = size; left > 0; left -= 1 << 20) yield Buffer.alloc(Math.min(left, 1 << 20)); })()), { headers });
+  const id = await storeMedia(1, 'clip.mp4', send(MAX_BYTES + 5));
+  assert.equal(get('SELECT size FROM media WHERE id=?', id).size, MAX_BYTES + 5);
+  const before = readdirSync(join(DATA, 'media')).length;
+  await assert.rejects(storeMedia(1, 'photo.jpg', send(MAX_BYTES + 5)), /limited to 30 MB/);
+  await assert.rejects(storeMedia(1, 'photo.jpg', send(10, { 'content-length': String(MAX_BYTES + 1) })), /limited/);
+  await assert.rejects(storeMedia(1, 'photo.jpg', send(0)), /empty/);
+  assert.equal(readdirSync(join(DATA, 'media')).length, before);
+});
+

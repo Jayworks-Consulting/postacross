@@ -113,7 +113,7 @@ async function media(list, redo) {
     h('div', { class: 'row lib-bar' }, h('div', { class: 'grow', style: { maxWidth: '320px' } }, searchBox('Search name, alt text or tag…', (v) => { q = v; draw(); })),
       h('div', { style: { width: '140px' } }, sel([['', 'All files'], ['image', 'Images'], ['video', 'Videos']], '', (v) => { kind = v; draw(); }, { 'aria-label': 'File type' })), h('span', { class: 'right' }),
       canEdit() ? h('button', { class: 'btn primary', onclick: () => file.click() }, icon('upload'), 'Upload') : null, file), bar, grid,
-    h('p', { class: 'hint', style: { marginTop: '14px' } }, 'JPG, PNG, GIF, WebP, MP4, MOV and WebM up to 30 MB. Instagram prefers JPEG.'),
+    h('p', { class: 'hint', style: { marginTop: '14px' } }, 'JPG, PNG, GIF and WebP up to 30 MB; MP4, MOV and WebM up to 200 MB. Each network has its own limits too. Instagram prefers JPEG.'),
     h('div', { class: 'drop-hint' }, icon('upload', 30), 'Drop to upload'));
   return zone;
 }

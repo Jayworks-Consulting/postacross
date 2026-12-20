@@ -28,6 +28,9 @@ const server = http.createServer((req, res) => {
     if (p.endsWith('/threads_publish')) return send({ id: '999' });
     if (p === '/v1.0/999') return send({ permalink: 'https://threads.com/p/abc' });
     if (p === '/v5/pins') return send({ id: '555' });
+    if (p === '/v5/media') return send({ media_id: '77', upload_url: `${base}/pin-upload`, upload_parameters: { key: 'k1', policy: 'p' } });
+    if (p === '/pin-upload') { res.writeHead(204); return res.end(); }
+    if (p === '/v5/media/77') return send({ status: 'succeeded' });
     if (p === '/token') { renewals++; return send({ access_token: 'new-access', expires_in: 3600 }); }
     if (p === '/upload/youtube/v3/videos') return send({}, { location: `${base}/session/1` });
     if (p === '/session/1') return send({ id: 'vid123' });
@@ -151,3 +154,24 @@ test('per-post settings override the account, and unknown or invalid ones are dr
   await ADAPTERS.threads.publish({ account, cfg: cfg({ user_id: '17841400000000000001' }), text: 'Hi', media: [], settings: { reply_control: 'mentioned_only', topic_tag: 'bread' } });
   assert.match(last('/v1.0/17841400000000000001/threads').body, /reply_control=mentioned_only.*topic_tag=bread|topic_tag=bread.*reply_control=mentioned_only/);
 });
+
+test('a video pin is registered, uploaded without our token, then pinned with a cover', async () => {
+  const r = await ADAPTERS.pinterest.publish({ account, cfg: cfg({ choice: 'b1' }), text: 'Bake', media: [video] });
+  assert.equal(r.id, '555');
+  const up = last('/pin-upload');
+  assert.match(up.body, /name="key"[\s\S]*k1[\s\S]*name="file"[\s\S]*video-bytes/);
+  assert.ok(!up.headers.authorization, 'the storage service never sees the token');
+  assert.deepEqual(JSON.parse(last('/v5/pins').body).media_source, { source_type: 'video_id', media_id: '77', cover_image_key_frame_time: 1 });
+  await ADAPTERS.pinterest.publish({ account, cfg: cfg({ choice: 'b1' }), text: 'Bake', media: [video, image] });
+  assert.equal(JSON.parse(last('/v5/pins').body).media_source.cover_image_content_type, 'image/jpeg');
+});
+
+test('TikTok takes a video over 64 MB in pieces, the last one carrying the remainder', async () => {
+  const big = join(dir, 'big.mp4'), size = 65 * 1024 * 1024;
+  writeFileSync(big, Buffer.alloc(size));
+  await assert.rejects(ADAPTERS.tiktok.publish({ account, cfg: cfg(), text: 'Clip', media: [{ ...video, path: big }] }), (e) => e.manual === true);
+  const setup = JSON.parse(last('/v2/post/publish/inbox/video/init/').body).source_info;
+  assert.deepEqual([setup.chunk_size, setup.total_chunk_count], [10485760, 6]);
+  assert.equal(last('/tt-upload').headers['content-range'], `bytes ${5 * 10485760}-${size - 1}/${size}`);
+});
+
