@@ -385,3 +385,43 @@ test('a post cannot be changed or deleted while it is being sent', async () => {
   assert.equal(get('SELECT status FROM posts WHERE id=?', p.id).status, 'published');
 });
 
+
+test('nothing waiting for approval can be marked posted by hand, and deleted things are forgotten', async () => {
+  const C = await import('../lib/crud.js');
+  run(`INSERT OR IGNORE INTO workspaces(id,name,tz,created_at) VALUES(92,'Forget','UTC',1)`);
+  const add = (sql, ...p) => Number(run(sql, ...p).lastInsertRowid);
+  const acc = add(`INSERT INTO accounts(ws,network,name,adapter,config_public,secret,created_at) VALUES(92,'x','F','sandbox','{}','',1)`);
+  const post = add(`INSERT INTO posts(ws,body,status,media,created_at,updated_at) VALUES(92,'p','pending_approval','[]',1,1)`);
+  const target = add('INSERT INTO post_targets(post_id,account_id) VALUES(?,?)', post, acc);
+  assert.throws(() => P.markManualPosted(92, target), /not waiting/);
+
+  const file = add(`INSERT INTO media(ws,filename,mime,size,file,created_at) VALUES(92,'a.png','image/png',1,'gone.png',1)`);
+  run('UPDATE posts SET media=? WHERE id=?', JSON.stringify([file]), post);
+  assert.throws(() => C.remove('media', 92, file), /waiting to go out/);
+  run(`UPDATE posts SET status='draft' WHERE id=?`, post);
+  C.remove('media', 92, file);
+  assert.equal(get('SELECT media FROM posts WHERE id=?', post).media, '[]');
+
+  const camp = add(`INSERT INTO campaigns(ws,name,created_at) VALUES(92,'C',1)`);
+  run(`INSERT INTO review_links(ws,name,token,hash,campaign_id,expires_at,created_at) VALUES(92,'client','t','h',?,9e15,1)`, camp);
+  C.remove('campaigns', 92, camp);
+  assert.equal(get('SELECT COUNT(*) n FROM review_links WHERE ws=92').n, 0);
+});
+
+test('messages arriving together start a once-per-person flow once', async () => {
+  const acc = get('SELECT id FROM accounts WHERE ws=92').id;
+  const contact = Number(run(`INSERT INTO contacts(ws,name,handle,network,created_at) VALUES(92,'Sam','sam','x',1)`).lastInsertRowid);
+  run(`INSERT INTO automations(ws,name,account_id,trigger,keywords,match_mode,steps,active,once_per_contact,created_at) VALUES(92,'hi',?,'comment','["price"]','any',?,1,1,1)`, acc, JSON.stringify([{ type: 'reply_comment', text: 'Hello' }]));
+  const item = () => ({ id: Number(run(`INSERT INTO inbox_items(ws,account_id,kind,author,author_handle,body,contact_id,received_at) VALUES(92,?,'comment','Sam','sam','price?',?,?)`, acc, contact, Date.now()).lastInsertRowid), ws: 92, account_id: acc, kind: 'comment', author: 'Sam', author_handle: 'sam', body: 'price?', contact_id: contact });
+  await Promise.all([I.runAutomations(92, item()), I.runAutomations(92, item()), I.runAutomations(92, item())]);
+  assert.equal(get('SELECT COUNT(*) n FROM automation_runs WHERE ws=92').n, 1);
+});
+
+test('a hostile feed is read quickly, and export is for owners', () => {
+  const started = Date.now();
+  assert.equal(parseFeed('<item '.repeat(100000)).length, 0);
+  assert.ok(Date.now() - started < 2000);
+  assert.equal(parseFeed('<rss><item><title>&amp;#99999999; ok</title><link>https://a.example/1</link></item></rss>').length, 1);
+  for (const path of ['/export', '/api-keys']) assert.equal(allowed({ role: 'viewer' }, 'GET', path), false);
+  assert.equal(allowed({ role: 'owner' }, 'GET', '/export'), true);
+});
