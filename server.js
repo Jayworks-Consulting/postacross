@@ -231,7 +231,9 @@ async function handle(req, res) {
   if ((m = /^\/b\/([a-z0-9-]+)\/go\/(\d+)$/.exec(p))) { const to = bioGo(m[1], +m[2]); return to && to !== '#' ? send(res, 302, '', { location: to }) : send(res, 404, 'Link not found'); }
   if ((m = /^\/media\/(\d+)\/[^/]*$/.exec(p))) {
     const row = get('SELECT * FROM media WHERE id=?', +m[1]);
-    const f = row && join(DATA, 'media', row.file);
+    // Numbers can be counted through, so outsiders also need the file's random name. People using the app need only be let in.
+    const allowedIn = () => { if (!SI.enabled()) return authOk(req); const who = SI.memberOf(req); return !!who && SI.canSee(who, row.ws); };
+    const f = row && (url.searchParams.get('k') === row.file.split('.')[0] || allowedIn()) && join(DATA, 'media', row.file);
     if (!f || !existsSync(f)) return send(res, 404, 'Not found');
     res.writeHead(200, { 'content-type': row.mime, 'content-length': statSync(f).size, 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' });
     return createReadStream(f).pipe(res);
@@ -307,13 +309,15 @@ async function handle(req, res) {
 }
 
 export function createServer() {
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     handle(req, res).catch((e) => {
       if (e instanceof HttpError) return json(res, e.status, { error: e.message });
       console.error(e);
       if (!res.headersSent) json(res, 500, { error: 'Something went wrong on the server.' });
     });
   });
+  server.requestTimeout = 30 * 60000; // Node's 5 minutes would cut off a large video on a slow connection
+  return server;
 }
 
 let timers = [];

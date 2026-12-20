@@ -354,3 +354,34 @@ test('uploads are written as they arrive, videos may be large, and an oversized 
   assert.equal(readdirSync(join(DATA, 'media')).length, before);
 });
 
+test('a post moved later while an earlier one is still uploading does not go out early', async () => {
+  const { ADAPTERS } = await import('../lib/adapters.js');
+  const real = ADAPTERS.sandbox.publish;
+  run(`INSERT OR IGNORE INTO workspaces(id,name,tz,created_at) VALUES(91,'Slow','UTC',1)`);
+  const acc = Number(run(`INSERT INTO accounts(ws,network,name,adapter,config_public,secret,created_at) VALUES(91,'x','S','sandbox','{}','',1)`).lastInsertRowid);
+  const make = (body, at) => Number(run(`INSERT INTO posts(ws,body,status,scheduled_at,created_at,updated_at) VALUES(91,?,'scheduled',?,1,1)`, body, at).lastInsertRowid);
+  const first = make('first', 1), second = make('second', 2);
+  for (const id of [first, second]) run('INSERT INTO post_targets(post_id,account_id) VALUES(?,?)', id, acc);
+  ADAPTERS.sandbox.publish = async (ctx) => { run('UPDATE posts SET scheduled_at=? WHERE id=?', Date.now() + 3600000, second); return real.call(ADAPTERS.sandbox, ctx); };
+  try { await P.tick(); } finally { ADAPTERS.sandbox.publish = real; }
+  assert.equal(get('SELECT status FROM posts WHERE id=?', first).status, 'published');
+  assert.equal(get('SELECT status FROM posts WHERE id=?', second).status, 'scheduled');
+});
+
+test('a post cannot be changed or deleted while it is being sent', async () => {
+  const { ADAPTERS } = await import('../lib/adapters.js');
+  const real = ADAPTERS.sandbox.publish;
+  const acc = get('SELECT id FROM accounts WHERE ws=91').id;
+  const [p] = P.savePost(91, { id: null, role: 'owner' }, { body: 'slow one', targets: [{ account_id: acc }], mode: 'now' });
+  let sends = 0;
+  ADAPTERS.sandbox.publish = async (ctx) => {
+    sends++;
+    assert.throws(() => P.savePost(91, { id: null, role: 'owner' }, { id: p.id, body: 'changed' }), /being sent/);
+    assert.throws(() => P.deletePost(91, p.id), /being sent/);
+    return real.call(ADAPTERS.sandbox, ctx);
+  };
+  try { await P.publishPost(p.id); await P.tick(); } finally { ADAPTERS.sandbox.publish = real; }
+  assert.equal(sends, 1);
+  assert.equal(get('SELECT status FROM posts WHERE id=?', p.id).status, 'published');
+});
+

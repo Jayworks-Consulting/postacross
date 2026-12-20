@@ -106,3 +106,27 @@ test('a person limited to one workspace cannot open another', async () => {
   assert.ok(!(await call('GET', '/api/posts', null, kim)).text.includes('garage secret'));
   assert.equal((await call('GET', '/api/posts', null, { ...owner, 'x-ws': '2' })).status, 200);
 });
+
+test('uploads need access or the random name; a reused workspace number gives nobody access; nothing is borrowed across workspaces', async () => {
+  const SI = await import('../lib/signin.js');
+  const P = await import('../lib/posts.js');
+  const { writeFileSync } = await import('node:fs');
+  const { DATA } = await import('../lib/db.js');
+  writeFileSync(join(DATA, 'media', 'randomname.png'), 'x');
+  const mid = Number(run(`INSERT INTO media(ws,filename,mime,size,file,created_at) VALUES(2,'b.png','image/png',1,'randomname.png',1)`).lastInsertRowid);
+  const owner = { cookie: `pa_session=${SI.startSession(1)}` };
+  const kimId = get(`SELECT id FROM members WHERE name='Kim'`).id;
+  const kim = () => ({ cookie: `pa_session=${SI.startSession(kimId)}` });
+  assert.equal((await call('GET', `/media/${mid}/x`, null, {})).status, 404);
+  assert.equal((await call('GET', `/media/${mid}/x`, null, kim())).status, 404);
+  assert.equal((await call('GET', `/media/${mid}/x`, null, owner)).status, 200);
+  assert.equal((await call('GET', `/media/${mid}/b.png?k=randomname`, null, {})).status, 200);
+  const [mine] = P.savePost(1, { id: kimId, role: 'editor' }, { body: 'hi', media: [mid] });
+  assert.equal(get('SELECT media FROM posts WHERE id=?', mine.id).media, '[]');
+
+  run('UPDATE members SET workspaces=? WHERE id=?', '[2]', kimId);
+  assert.equal((await call('DELETE', '/api/workspaces/2', { confirm: 'delete' }, owner)).status, 200);
+  run(`INSERT INTO workspaces(id,name,created_at) VALUES(2,'New client',1)`);
+  assert.equal((await call('GET', '/api/posts', null, { ...kim(), 'x-ws': '2' })).status, 403);
+});
+

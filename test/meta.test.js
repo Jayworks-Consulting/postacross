@@ -145,7 +145,7 @@ test('Instagram image: create container, publish, fetch permalink, first comment
   assert.equal(t.status, 'published', t.targets[0].error);
   assert.equal(t.targets[0].external_url, 'https://www.instagram.com/p/XYZ/');
   const c = body(calls.filter((x) => x.u.startsWith('/IG1/media') && !x.u.includes('publish')).pop());
-  assert.match(c.image_url, /\/media\/\d+\/a\.jpg$/); assert.equal(c.caption, 'IG caption #x'); assert.equal(c.alt_text, 'alt');
+  assert.match(c.image_url, /\/media\/\d+\/a\.jpg\?k=a$/); assert.equal(c.caption, 'IG caption #x'); assert.equal(c.alt_text, 'alt');
   assert.equal(body(calls.filter((x) => x.u.startsWith('/IG1/media_publish')).pop()).creation_id.startsWith('cont'), true);
   assert.equal(body(calls.filter((x) => x.u.startsWith('/MEDIA9/comments')).pop()).message, 'first!');
 });
