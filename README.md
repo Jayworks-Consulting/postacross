@@ -68,7 +68,7 @@ See `DEPLOY-RAILWAY.md` for putting PostAcross on Railway so it runs all the tim
 
 ## Client review links
 
-In Approvals, owners can press Client links to make a private address for a client. They open it with no account, see the posts waiting for approval, and approve, ask for changes or comment. Their name and choice are saved on the post. A link can be comments-only, limited to one campaign, and expires after 7, 30 or 90 days; delete it to stop it at once. Anyone holding the address can act on it, so share it carefully. It only works from outside this computer once you set a public address (Settings > Publishing) or use a tunnel.
+In Approvals, owners can press Client links to make a private address for a client. They open it with no account, see the posts waiting for approval, and approve, ask for changes or comment. Their name and choice are saved on the post. Clients see comments made through review links, not your team's own comments. A link can be comments-only, limited to one campaign, and expires after 7, 30 or 90 days; delete it to stop it at once. Anyone holding the address can act on it, so share it carefully. It only works from outside this computer once you set a public address (Settings > Publishing) or use a tunnel.
 
 ## Content feeds to drafts
 

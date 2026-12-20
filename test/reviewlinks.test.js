@@ -105,3 +105,13 @@ test('owner routes are closed to editors', async () => {
     assert.equal(allowed(null, m, path), false);
   }
 });
+
+test('a client sees client comments but never the team’s', async () => {
+  const p = waiting('Private notes');
+  run(`INSERT INTO post_comments(post_id,member_id,kind,body,created_at) VALUES(?,1,'comment','margin is thin, do not tell them',?)`, p.id, Date.now());
+  await act(p.id, { decision: 'comment', name: 'Dana', text: 'Can we add the price?' });
+  const html = await (await fetch(`${base}/review/${tokenOf(link)}`)).text();
+  assert.match(html, /Can we add the price/);
+  assert.doesNotMatch(html, /margin is thin/);
+});
+
