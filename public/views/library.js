@@ -51,9 +51,22 @@ async function ideas(open, redo) {
     if (await guard(() => post('/r/ideas', { text: v, link }), 'Idea saved')) { redo(); }
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); add(); } });
+  const suggest = () => {
+    const topic = h('input', { type: 'text', maxlength: 500, placeholder: 'e.g. our bakery’s holiday opening hours' });
+    const out = h('div', { class: 'col', style: { marginTop: '12px' } });
+    let saved = 0;
+    const run = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      mount(out, h('div', { class: 'sk', style: { height: '70px' } }));
+      const r = await guard(() => post('/helper', { action: 'ideas', topic: topic.value }));
+      b.disabled = false;
+      mount(out, r ? [h('div', { class: 'small muted' }, 'AI suggestions. Your topic was sent to Anthropic.'), r.options.map((o) => h('div', { class: 'card', style: { padding: '12px' } }, h('div', { style: { marginBottom: '8px' } }, o), h('button', { class: 'btn sm primary', onclick: async (ev) => { const btn = ev.currentTarget; btn.disabled = true; if (await guard(() => post('/r/ideas', { text: o }), 'Idea saved')) saved++; else btn.disabled = false; } }, 'Save idea')))] : []);
+    };
+    modal('Suggest ideas with AI', h('div', {}, field('What should they be about?', topic), h('button', { class: 'btn primary', onclick: run }, 'Suggest'), out), { wide: true, onClose: () => { if (saved) redo(); } });
+  };
   draw();
   return h('div', {},
-    canEdit() ? h('div', { class: 'capture' }, input, h('button', { class: 'btn primary', onclick: add }, icon('plus'), 'Add idea')) : null,
+    canEdit() ? h('div', { class: 'capture' }, input, h('button', { class: 'btn primary', onclick: add }, icon('plus'), 'Add idea'), state.boot.ai ? h('button', { class: 'btn', onclick: suggest }, icon('bulb'), 'Suggest with AI') : null) : null,
     h('div', { class: 'row lib-bar' }, h('div', { class: 'grow', style: { maxWidth: '320px' } }, searchBox('Search ideas…', (v) => { q = v; draw(); })), h('span', { class: 'right' }),
       h('label', { class: 'check small' }, h('input', { type: 'checkbox', onchange: async (e) => { archived = e.target.checked; list = archived ? await get('/r/ideas', { status: 'used' }) : open; draw(); } }), 'Show used ideas')), grid);
 }

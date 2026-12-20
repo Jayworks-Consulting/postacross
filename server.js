@@ -265,6 +265,7 @@ async function handle(req, res) {
 
   if (p === '/report') {
     const ws = +url.searchParams.get('ws');
+    if (who && !SI.canSee(who, ws)) return send(res, 403, 'You do not have access to that workspace.');
     const to = +url.searchParams.get('to') || now() + 1;
     const from = +url.searchParams.get('from') || to - 30 * DAY;
     const accs = (url.searchParams.get('accounts') || '').split(',').map(Number).filter(Boolean);
@@ -283,10 +284,11 @@ async function handle(req, res) {
     const query = Object.fromEntries(url.searchParams);
     const memberId = +req.headers['x-member'] || 0;
     // Once sign-in is on, who you are comes from the session, never from a header the browser chooses.
-    const member = signin ? who : get('SELECT id,name,role,email FROM members WHERE id=?', memberId) || get(`SELECT id,name,role,email FROM members ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, id LIMIT 1`);
-    const wsId = +(req.headers['x-ws'] || query.ws) || get('SELECT id FROM workspaces ORDER BY id LIMIT 1')?.id || 0;
+    const member = signin ? who : get('SELECT id,name,role,email,workspaces FROM members WHERE id=?', memberId) || get(`SELECT id,name,role,email,workspaces FROM members ORDER BY CASE role WHEN 'owner' THEN 0 ELSE 1 END, id LIMIT 1`);
+    const wsId = +(req.headers['x-ws'] || query.ws) || all('SELECT id FROM workspaces ORDER BY id').find((w) => SI.canSee(member, w.id))?.id || 0;
     const needsWs = !/^\/(boot|workspaces|members|settings|seed|me\/|logout|signin)/.test(apiPath);
     if (needsWs && !get('SELECT 1 x FROM workspaces WHERE id=?', wsId)) return json(res, 400, { error: 'Create a workspace first.' });
+    if (needsWs && !SI.canSee(member, wsId)) return json(res, 403, { error: 'You do not have access to that workspace.' });
     if (!allowed(member, req.method, apiPath)) return json(res, 403, { error: `Your role (${member?.role || 'none'}) cannot do that.` });
     const body = route.raw || req.method === 'GET' || req.method === 'DELETE' && !+req.headers['content-length'] ? {} : await readJson(req);
     const out = await route.fn({ req, res, params, query, body, ws: wsId, member });

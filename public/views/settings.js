@@ -108,7 +108,7 @@ function team() {
   const setPassword = (m) => {
     const p = secret('At least 10 characters'), again = secret('The same again');
     modal(`Password for ${m.name}`, h('div', {}, field('New password', p, `They sign in with ${m.email || 'their email (add one first)'}.`), field('Repeat it', again),
-      signin ? null : h('div', { class: 'note warn' }, 'This switches sign-in on for everyone. Each person then needs their own password, and the shared password is no longer asked for. Signed-in people can see every workspace.')),
+      signin ? null : h('div', { class: 'note warn' }, 'This switches sign-in on for everyone. Each person then needs their own password, and the shared password is no longer asked for. You can limit which workspaces each person sees.')),
     { actions: [{ label: 'Cancel' }, { label: 'Save password', kind: 'primary', run: async () => {
       if (p.value !== again.value) { toast('The two passwords are different.', true); return false; }
       try { await put(`/members/${m.id}/password`, { password: p.value }); location.reload(); } catch (x) { toast(x.message, true); return false; }
@@ -123,10 +123,18 @@ function team() {
   const edit = (m) => {
     const n = h('input', { type: 'text', value: m?.name || '' }), e = h('input', { type: 'email', value: m?.email || '' }), c = h('input', { type: 'color', value: m?.color || '#4f46e5', style: { width: '64px', height: '38px', padding: '3px' } });
     let role = m?.role || 'editor';
+    // Which clients or brands they can open. Owners always see everything.
+    const chosen = new Set(m?.workspaces || state.boot.workspaces.map((w) => w.id));
+    let everything = !m?.workspaces;
+    const picks = h('div', { class: 'col', style: { gap: '4px' } }, state.boot.workspaces.map((w) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: chosen.has(w.id), onchange: (ev) => { ev.target.checked ? chosen.add(w.id) : chosen.delete(w.id); } }), w.name)));
+    picks.hidden = everything;
+    const access = state.boot.workspaces.length > 1 ? h('div', { style: { marginBottom: '12px' } }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, 'Which workspaces?'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: everything, onchange: (ev) => { everything = ev.target.checked; picks.hidden = everything; } }), 'All workspaces'), picks,
+      signin ? null : h('div', { class: 'hint' }, 'This limit applies once sign-in is on, which starts when an owner has a password.')) : null;
     modal(m ? 'Edit person' : 'Add a person', h('div', {}, h('div', { class: 'grid g2', style: { gap: '12px' } }, field('Name', n), field('Email (optional)', e)),
       h('div', { class: 'lbl', style: { marginBottom: '6px' } }, 'What can they do?'),
       Object.entries(ROLES).map(([k, [l, d]]) => h('label', { class: 'radio-card' }, h('input', { type: 'radio', name: 'role', checked: role === k, onchange: () => { role = k; } }), h('span', {}, h('b', l), h('span', { class: 'hint', style: { display: 'block' } }, d)))),
-      field('Colour', c)), { actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Add person', kind: 'primary', run: async () => { const b = { name: n.value, email: e.value, role, color: c.value }; try { m ? await put('/members/' + m.id, b) : await post('/members', b); location.reload(); } catch (x) { toast(x.message, true); return false; } } }] });
+      access, field('Colour', c)), { actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Add person', kind: 'primary', run: async () => { const b = { name: n.value, email: e.value, role, color: c.value, ...(access ? { workspaces: everything ? null : [...chosen] } : {}) }; try { m ? await put('/members/' + m.id, b) : await post('/members', b); location.reload(); } catch (x) { toast(x.message, true); return false; } } }] });
   };
   return group('People', signin ? 'Each person signs in with their email and password.' : 'Choose who you are with the menu at the bottom of the sidebar.',
     h('div', { class: 'list' }, members.map((m) => h('div', { class: 'row', style: { flexWrap: 'nowrap', gap: '12px' } }, avatar(m.name, m.color, 38),
@@ -222,7 +230,7 @@ async function connect({ redraw }) {
         h('details', { class: 'guide' }, h('summary', 'Example of what to send'), h('pre', { class: 'code' }, `POST inbox\n{ "account": "Instagram", "kind": "comment", "author": "Maya Chen",\n  "author_handle": "maya_c", "body": "Where can I buy?", "external_id": "17895…" }\n\nPOST metrics\n{ "post_id": 42, "account": "Instagram", "impressions": 4200,\n  "likes": 210, "comments": 18, "shares": 9, "saves": 30, "clicks": 44 }`)),
         h('div', { class: 'row' }, h('span', { class: 'hint grow' }, 'Keep these private: anyone with them can add messages to this workspace.'), h('button', { class: 'btn sm danger', onclick: async () => { if (await confirmBox('Make new addresses? The old ones stop working.', 'Make new addresses')) { await guard(() => post('/settings/rotate-token'), 'New addresses created'); redraw(); } } }, 'Replace addresses'))]
         : h('div', { class: 'note' }, 'Only owners can see these addresses.')),
-    group('AI writing', 'Optional. With an Anthropic API key, Compose can rewrite posts with Claude; your draft text is sent to Anthropic when you press the button. Without a key, built-in templates are used and nothing is sent.',
+    group('AI writing', 'Optional. With an Anthropic API key, Claude can write and improve posts, suggest ideas and draft replies. When you press one of those buttons, your draft, topic or the message being answered is sent to Anthropic. Without a key, built-in templates are used and nothing is sent.',
       h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', { class: 'badge ' + (s.ai_key_set ? 'good' : '') }, s.ai_key_set ? 'On' : 'Off')),
       h('div', { class: 'grid g2', style: { gap: '12px' } }, field('API key', key, 'Stored encrypted on this computer.'), field('Model', model)),
       off ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: async () => { const b = { ai_model: model.value }; if (key.value) b.anthropic_key = key.value; if (await guard(() => put('/settings', b), 'Saved')) { state.boot.ai = state.boot.ai || !!key.value; redraw(); } } }, 'Save AI settings'), s.ai_key_set ? h('button', { class: 'btn', onclick: async () => { if (await guard(() => put('/settings', { anthropic_key: '' }), 'Key removed')) { state.boot.ai = false; redraw(); } } }, 'Remove key') : null)),

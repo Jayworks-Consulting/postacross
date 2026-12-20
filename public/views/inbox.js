@@ -133,12 +133,20 @@ export default async function render(root) {
     } }) }, icon('file', 14), 'Template') : null;
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } });
     const use = (s) => { ta.value = s.body.replace(/\{\{\s*first_name\s*\}\}/g, first).replace(/\{\{\s*handle\s*\}\}/g, m.author_handle); drafts.set(m.id, ta.value); send.disabled = false; grow(); ta.focus(); };
+    const aiBox = h('div', { class: 'col', style: { gap: '6px', marginBottom: '8px' } });
+    const suggest = state.boot.ai ? h('button', { class: 'btn sm ghost', title: 'Sends this message to Anthropic to draft replies', onclick: async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      const r = await guard(() => post('/helper', { action: 'reply', item: m.id }));
+      b.disabled = false;
+      if (r) mount(aiBox, h('div', { class: 'small muted' }, 'AI drafts. Check the facts before sending.'), r.options.map((o) => h('button', { class: 'btn sm', style: { textAlign: 'left', whiteSpace: 'normal', height: 'auto', justifyContent: 'flex-start' }, onclick: () => { ta.value = o; drafts.set(m.id, o); send.disabled = false; grow(); ta.focus(); mount(aiBox); } }, o)));
+    } }, icon('bulb', 14), 'Suggest reply') : null;
     requestAnimationFrame(grow);
     return h('div', { class: 'ib-compose' },
       !canSend ? h('div', { class: 'small muted', style: { marginBottom: '6px' } }, `PostAcross can’t send ${via === 'dm' ? 'messages' : 'replies'} from this account. Write it here, then paste it on the network.`) : account?.adapter === 'sandbox' ? h('div', { class: 'small muted', style: { marginBottom: '6px' } }, 'Practice account: nothing is really sent.') : null,
       late ? h('div', { class: 'note warn', style: { marginBottom: '8px' } }, 'It has been over 24 hours since they wrote, so WhatsApp only accepts an approved template.') : null,
       snips.length ? h('div', { class: 'row quick' }, snips.slice(0, 4).map((s) => h('button', { class: 'chip', title: s.body, onclick: () => use(s) }, s.name)), snips.length > 4 ? h('button', { class: 'chip', onclick: (e) => menu(e.currentTarget, snips.slice(4).map((s) => ({ label: s.name, run: () => use(s) }))) }, 'More…') : null) : null,
-      h('div', { class: 'ib-box' }, ta, h('div', { class: 'row' }, h('span', { class: 'hint' }, h('kbd', 'Ctrl'), ' ', h('kbd', 'Enter')), h('span', { class: 'right' }), tpl, send)));
+      aiBox,
+      h('div', { class: 'ib-box' }, ta, h('div', { class: 'row' }, h('span', { class: 'hint' }, h('kbd', 'Ctrl'), ' ', h('kbd', 'Enter')), h('span', { class: 'right' }), suggest, tpl, send)));
   }
   function drawThread(m) {
     const bubbles = [h('div', { class: 'msg-in' }, h('div', { class: 'bubble' }, m.body), h('div', { class: 'meta' }, `${KIND[m.kind]} · ${fmtDateTime(m.received_at)}${m.source === 'sample' ? ' · sample' : ''}`)),

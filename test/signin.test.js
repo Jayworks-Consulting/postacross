@@ -83,3 +83,26 @@ test('it can be switched off by an owner, or bypassed to recover', async () => {
   delete process.env.POSTACROSS_SIGNIN;
   assert.equal((await call('GET', '/api/boot')).status, 401);
 });
+
+test('a person limited to one workspace cannot open another', async () => {
+  run(`INSERT INTO workspaces(id,name,created_at) VALUES(1,'Bakery',1),(2,'Garage',2)`);
+  run(`INSERT INTO posts(ws,body,status,created_at,updated_at) VALUES(2,'garage secret','draft',1,1)`);
+  const owner = { cookie: (await login('owner@example.com', 'owner password 1')).cookie };
+  // The owner was locked out by the test above from this address, so set the session up directly.
+  const SI = await import('../lib/signin.js');
+  owner.cookie = `pa_session=${SI.startSession(1)}`;
+  const made = JSON.parse((await call('POST', '/api/members', { name: 'Kim', email: 'kim@example.com', role: 'editor', workspaces: [1] }, owner)).text);
+  assert.equal((await call('POST', '/api/members', { name: 'No', role: 'editor', workspaces: [] }, owner)).status, 400);
+  const kim = { cookie: `pa_session=${SI.startSession(made.id)}` };
+  assert.equal((await call('PUT', `/api/members/${made.id}/password`, { password: 'kim password 12' }, owner)).status, 200);
+  kim.cookie = `pa_session=${SI.startSession(made.id)}`;
+
+  const boot = JSON.parse((await call('GET', '/api/boot', null, kim)).text);
+  assert.deepEqual(boot.workspaces.map((w) => w.name), ['Bakery']);
+  assert.equal((await call('GET', '/api/posts', null, { ...kim, 'x-ws': '2' })).status, 403);
+  assert.equal((await call('GET', '/api/posts?ws=2', null, kim)).status, 403);
+  assert.equal((await call('POST', '/api/posts/save', { body: 'x', mode: 'draft' }, { ...kim, 'x-ws': '2' })).status, 403);
+  assert.equal((await call('GET', '/report?ws=2', null, kim)).status, 403);
+  assert.ok(!(await call('GET', '/api/posts', null, kim)).text.includes('garage secret'));
+  assert.equal((await call('GET', '/api/posts', null, { ...owner, 'x-ws': '2' })).status, 200);
+});

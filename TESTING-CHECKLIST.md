@@ -164,6 +164,8 @@ Needs your public https address.
 
 - [ ] Set an owner password (Settings > Team), add a second person with their own
 - [ ] In a private window, sign in as them: their role limits apply
+- [ ] Limit that person to one workspace: they cannot see the others
+- [ ] With an AI key saved: write a post from a short brief, suggest ideas, and suggest a reply in the Inbox
 - [ ] Ten wrong passwords locks that email for 15 minutes
 - [ ] On your phone and in the installed app, signing in is remembered
 - [ ] After signing in on your public address, "Reconnect" one account

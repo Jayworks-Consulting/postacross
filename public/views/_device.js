@@ -30,7 +30,11 @@ async function turnOn(key) {
   try { sub = await reg.pushManager.subscribe(options); }
   catch { // An old subscription made with a different key has to go first.
     await (await reg.pushManager.getSubscription())?.unsubscribe();
-    sub = await reg.pushManager.subscribe(options);
+    try { sub = await reg.pushManager.subscribe(options); } catch (e) {
+      // The browser asks its maker's notification service to register the device; this is that step failing.
+      if (/push service/i.test(e.message)) throw new Error('Your browser could not register with its notification service. Turn off any VPN or ad blocker, try mobile data, or use the ntfy app below. In Brave, switch on “Use Google services for push messaging”.');
+      throw e;
+    }
   }
   await post('/alerts/devices', { subscription: sub.toJSON(), name: deviceName() });
   return true;

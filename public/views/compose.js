@@ -150,17 +150,17 @@ export default async function render(root, ctx) {
     const net = selAccs().find((a) => a.id === S.tab)?.network || selAccs()[0]?.network || 'other';
     const out = h('div', { class: 'col', style: { marginTop: '14px' } });
     const run = async (action, extra = {}) => {
-      if (!cur().trim()) return mount(out, h('div', { class: 'note' }, 'Write a first line, then choose a tool.'));
+      if (!cur().trim() && !(action === 'ai' && instr.value.trim())) return mount(out, h('div', { class: 'note' }, state.boot.ai ? 'Write a first line, or say what the post is about and press the AI button.' : 'Write a first line, then choose a tool.'));
       mount(out, h('div', { class: 'sk', style: { height: '70px' } }));
       const r = await guard(() => post('/helper', { action, text: cur(), network: net, ...extra }));
       if (!r) return mount(out);
       mount(out, h('div', { class: 'small muted' }, r.source === 'ai' ? 'AI drafts. Check facts before using.' : 'Built-in templates (no AI). Edit to taste.'),
         r.options.map((o) => h('div', { class: 'card', style: { padding: '12px' } }, h('div', { style: { whiteSpace: 'pre-wrap', marginBottom: '8px' } }, o), h('button', { class: 'btn sm primary', onclick: () => { close(); setCur(o); ta.value = o; grow(); refresh(); } }, 'Use this'))));
     };
-    const instr = h('input', { type: 'text', placeholder: state.boot.ai ? 'e.g. friendlier, mention free shipping' : 'Add an API key in Settings to enable AI', disabled: !state.boot.ai });
+    const instr = h('input', { type: 'text', placeholder: state.boot.ai ? 'e.g. friendlier, or: a post about our new opening hours' : 'Add an API key in Settings to enable AI', disabled: !state.boot.ai });
     const close = modal('Writing help', h('div', {},
       h('div', { class: 'row' }, [['shorten', 'Shorten to fit'], ['hook', 'Hook ideas'], ['cta', 'Add a call to action'], ['thread', 'Split into thread'], ['hashtags', 'Suggest hashtags']].map(([a, l]) => h('button', { class: 'chip', onclick: () => run(a) }, l))),
-      h('div', { class: 'row', style: { marginTop: '12px' } }, h('div', { class: 'grow' }, instr), h('button', { class: 'btn primary', disabled: !state.boot.ai, onclick: () => run('ai', { instruction: instr.value || 'Improve this post' }) }, 'Rewrite with AI')), out), { wide: true });
+      h('div', { class: 'row', style: { marginTop: '12px' } }, h('div', { class: 'grow' }, instr), h('button', { class: 'btn primary', disabled: !state.boot.ai, onclick: () => run('ai', { instruction: instr.value || 'Improve this post' }) }, cur().trim() ? 'Rewrite with AI' : 'Write with AI')), out), { wide: true });
   }
 
   // ---------- options ----------
