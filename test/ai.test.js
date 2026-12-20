@@ -1,5 +1,6 @@
 // AI writing help: what is sent and how answers are read. The service is replaced, so nothing leaves this computer.
 import { test, after } from 'node:test';
+import http from 'node:http';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,12 +10,17 @@ const dir = mkdtempSync(join(tmpdir(), 'pf-ai-'));
 process.env.POSTACROSS_DATA = dir;
 const sent = [];
 let answer = { content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'One\n---\nTwo\n---\nThree' }], stop_reason: 'end_turn' };
-const real = globalThis.fetch;
-globalThis.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } }); };
+const mock = http.createServer((req, res) => {
+  const chunks = []; req.on('data', (c) => chunks.push(c));
+  req.on('end', () => { sent.push(JSON.parse(Buffer.concat(chunks))); res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(answer)); });
+});
+await new Promise((r) => mock.listen(0, '127.0.0.1', r));
+process.env.POSTACROSS_ALLOW_PRIVATE = '1';
+process.env.POSTACROSS_AI_API = `http://127.0.0.1:${mock.address().port}`;
 
 const { setSetting } = await import('../lib/db.js');
 const AI = await import('../lib/ai.js');
-after(() => { globalThis.fetch = real; try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may hold the database */ } });
+after(() => { mock.close(); try { rmSync(dir, { recursive: true, force: true }); } catch { /* Windows may hold the database */ } });
 
 test('drafts, ideas and replies; strangers’ messages are marked as such; refusals are explained', async () => {
   await assert.rejects(() => AI.ideas({ topic: 'x' }), /API key/);

@@ -425,3 +425,29 @@ test('a hostile feed is read quickly, and export is for owners', () => {
   for (const path of ['/export', '/api-keys']) assert.equal(allowed({ role: 'viewer' }, 'GET', path), false);
   assert.equal(allowed({ role: 'owner' }, 'GET', '/export'), true);
 });
+
+test('requests go to the checked address only, unzip replies and keep tokens on their own site', async () => {
+  const http = await import('node:http');
+  const zlib = await import('node:zlib');
+  const { safeFetch: fetchIt } = await import('../lib/fetcher.js');
+  const seen = [];
+  const serve = (handler) => new Promise((r) => { const s = http.createServer(handler); s.listen(0, '127.0.0.1', () => r(s)); });
+  const other = await serve((req, res) => { seen.push(req.headers); res.writeHead(200, { 'content-encoding': 'gzip' }); res.end(zlib.gzipSync('hello')); });
+  const first = await serve((req, res) => { seen.push(req.headers); res.writeHead(302, { location: `http://localhost:${other.address().port}/` }); res.end(); });
+  const before = process.env.POSTACROSS_ALLOW_PRIVATE;
+  try {
+    process.env.POSTACROSS_ALLOW_PRIVATE = '1';
+    // A name that does not exist anywhere: only the looked-up address can have carried the request.
+    const res = await fetchIt(`http://made-up.invalid:${first.address().port}/`, { headers: { authorization: 'Bearer secret' } }, { lookup: async () => [{ address: '127.0.0.1', family: 4 }] });
+    assert.equal(await res.text(), 'hello');
+    assert.equal(seen[0].host, `made-up.invalid:${first.address().port}`);
+    assert.equal(seen[0].authorization, 'Bearer secret');
+    assert.equal(seen[1].authorization, undefined);
+    delete process.env.POSTACROSS_ALLOW_PRIVATE;
+    await assert.rejects(fetchIt('http://rebind.example/', {}, { lookup: async () => [{ address: '93.184.216.34', family: 4 }, { address: '192.168.1.1', family: 4 }] }), /Private/);
+  } finally {
+    if (before !== undefined) process.env.POSTACROSS_ALLOW_PRIVATE = before; else delete process.env.POSTACROSS_ALLOW_PRIVATE;
+    first.close(); other.close();
+  }
+});
+
