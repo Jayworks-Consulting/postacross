@@ -1,4 +1,5 @@
 import { h, state, get, post, put, del, mount, empty, guard, toast, modal, menu, field, sel, lineChart, basis, fmtNum, fmtPct, netTile, netInfo, confirmBox, icon } from '../ui.js';
+import working from './_compwork.js';
 
 const COLOURS = ['#0ea5e9', '#f59e0b', '#8b5cf6', '#ef4444', '#14b8a6', '#ec4899', '#22c55e', '#64748b'];
 const canEdit = () => ['owner', 'editor'].includes(state.member?.role);
@@ -12,9 +13,11 @@ const METRICS = [
   { key: 'change', label: 'Growth', title: 'Follower growth', fmt: (v) => (v > 0 ? '+' : '') + fmtPct(v, 1) },
   { key: 'week', label: 'Posting', title: 'Posts per week', fmt: (v) => String(v) },
 ];
-let view = { net: '', metric: 'epf', trend: 'growth' };
+let view = { tab: 'working', net: '', metric: 'epf', trend: 'growth' };
 
 export default async function render(root) {
+  const tabs = h('div', { class: 'seg', style: { marginBottom: '16px' } }, [['working', 'What is working'], ['numbers', 'Followers and totals']].map(([k, l]) => h('button', { 'aria-pressed': String(view.tab === k), onclick: () => { view.tab = k; render(root); } }, l)));
+  if (view.tab === 'working') return working(root, tabs, () => render(root));
   const b = await get('/analytics/competitors');
   const redo = () => render(root);
 
@@ -65,7 +68,7 @@ export default async function render(root) {
 
   const head = h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', 'Competitors'), h('p', 'See who is growing, who posts most and who gets the most engagement for their size.')),
     canEdit() ? h('button', { class: 'btn primary', onclick: () => editor() }, icon('plus'), 'Track competitor') : null);
-  if (!them.length) return mount(root, head, h('div', { class: 'card' }, empty('Compare yourself with the neighbours', 'Add the accounts you compete with, then note their public numbers every couple of weeks. A few minutes each time is enough.', canEdit() ? h('button', { class: 'btn primary', onclick: () => editor() }, icon('plus'), 'Track a competitor') : null, 'compare')));
+  if (!them.length) return mount(root, tabs, head, h('div', { class: 'card' }, empty('Compare yourself with the neighbours', 'Add the accounts you compete with, then note their public numbers every couple of weeks. A few minutes each time is enough.', canEdit() ? h('button', { class: 'btn primary', onclick: () => editor() }, icon('plus'), 'Track a competitor') : null, 'compare')));
 
   const nets = [...new Set(them.map((r) => r.network))];
   if (view.net && !nets.includes(view.net)) view.net = '';
@@ -122,7 +125,7 @@ export default async function render(root) {
         canEdit() ? h('button', { class: 'btn sm' + (days == null || days > 14 ? ' primary' : ''), onclick: () => numbers(r.c) }, 'Add numbers') : null));
   });
 
-  mount(root, head,
+  mount(root, tabs, head,
     nets.length > 1 ? h('div', { class: 'row', style: { marginBottom: '14px', gap: '8px' } }, [['', 'All networks'], ...nets.map((n) => [n, netInfo(n)?.label || n])].map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': String(view.net === k), onclick: () => { view.net = k; redo(); } }, l))) : null,
     stale.length && canEdit() ? h('div', { class: 'note warn', style: { marginBottom: '14px' } }, `${stale.length === 1 ? stale[0].name + ' has' : stale.length + ' competitors have'} no numbers from the last two weeks, so the comparison may be out of date.`) : null,
     h('div', { class: 'acct-grid', style: { marginBottom: '16px' } }, standing),

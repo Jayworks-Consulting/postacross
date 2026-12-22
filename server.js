@@ -32,7 +32,8 @@ import * as SI from './lib/signin.js';
 
 const PUB = join(ROOT, 'public');
 const INSTALL_FILES = new Map([['/manifest.webmanifest', 'application/manifest+json'], ['/sw.js', 'text/javascript; charset=utf-8'],
-  ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png']]);
+  ['/icon-192.png', 'image/png'], ['/icon-512.png', 'image/png'], ['/apple-touch-icon.png', 'image/png'],
+  ['/icon-maskable-512.png', 'image/png'], ['/icon.svg', 'image/svg+xml'], ['/favicon.ico', 'image/x-icon']]);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 // First-run basics: an ingest token and a default owner.

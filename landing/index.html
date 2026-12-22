@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostAcross: social media management you own</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="description" content="Plan, approve, reply and report from one app that runs on your own computer or server. Open source, with no per-seat fees.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="#main"><img src="favicon.svg" alt="" width="28" height="28">PostAcross</a>
+    <a class="hide-sm" href="#tour">Product tour</a>
+    <a class="hide-sm" href="#networks">Networks</a>
+    <a class="hide-sm" href="#compare">Compare</a>
+    <a class="hide-sm" href="#questions">Questions</a>
+    <a class="btn small" href="#pricing">See pricing</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Manage every social account from one app you own</h1>
+      <p class="lead">Plan, approve, reply and report on your own computer or server, with no per-seat fees.</p>
+      <p class="actions"><a class="btn big" href="#pricing">See pricing</a> <a class="btn big ghost" href="#tour">Explore features</a></p>
+    </div>
+    <figure class="frame">
+      <div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <img src="img/calendar.png" width="1366" height="854" alt="PostAcross calendar showing a month of scheduled posts and a list of drafts">
+    </figure>
+  </div>
+  <p class="wrap sample">Screens on this page use the built-in sample workspace. No real accounts or customers are shown.</p>
+</section>
+
+<section class="stats wrap" aria-label="At a glance">
+  <div><b>13</b><span>networks you can post to</span></div>
+  <div><b>200 MB</b><span>video uploads</span></div>
+  <div><b>130+</b><span>automated tests</span></div>
+  <div><b>AGPL-3.0</b><span>open source licence</span></div>
+  <div><b>$0</b><span>per-seat software fees</span></div>
+</section>
+
+<section class="wrap why">
+  <h2>Why people choose to own their social tools</h2>
+  <div class="bento">
+    <article class="tile deep">
+      <h3>Your own copy, your own data</h3>
+      <p>Hosted for you, installed for you or run on your own machine, you get your own copy, not a seat in a shared service. Posts, messages, contacts and figures stay in your copy. Account tokens are stored encrypted, and your content goes only to the networks you connect. You can download all of it at any time.</p>
+    </article>
+    <article class="tile tint">
+      <h3>Pay for channels, not people</h3>
+      <p>Plans are sized by connected channels. From Team up, add as many teammates and brand workspaces as you like with no per-user fee. Hosting is what you pay for, and AI help or a network's own API can cost extra.</p>
+    </article>
+    <article class="tile">
+      <h3>Honest numbers</h3>
+      <p>Every figure says whether it was measured, calculated, estimated or sample data. Nothing is predicted, and best times come from your own results.</p>
+    </article>
+    <article class="tile">
+      <h3>It never pretends to post</h3>
+      <p>Where it cannot post for you, it says so and hands you the text to post yourself. There are no fake "connected" lights.</p>
+    </article>
+    <article class="tile tint">
+      <h3>Open source, so you can leave</h3>
+      <p>The code is public and free under AGPL-3.0. You pay us for hosting, installation and help, not for permission to use it. If you ever want to move, your data and the code go with you.</p>
+    </article>
+  </div>
+</section>
+
+<section id="tour" class="band">
+  <div class="wrap">
+    <h2>One tool for the whole job</h2>
+    <p class="sub">Click through the work you do every week.</p>
+    <div class="tabs" role="tablist" aria-label="Product tour">
+      <button role="tab" id="t-plan" aria-controls="p-plan" aria-selected="true">Plan and publish</button>
+      <button role="tab" id="t-approve" aria-controls="p-approve" aria-selected="false" tabindex="-1">Approvals</button>
+      <button role="tab" id="t-inbox" aria-controls="p-inbox" aria-selected="false" tabindex="-1">Inbox</button>
+      <button role="tab" id="t-auto" aria-controls="p-auto" aria-selected="false" tabindex="-1">Automations</button>
+      <button role="tab" id="t-results" aria-controls="p-results" aria-selected="false" tabindex="-1">Results</button>
+      <button role="tab" id="t-library" aria-controls="p-library" aria-selected="false" tabindex="-1">Library</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-plan" aria-labelledby="t-plan">
+      <div class="copy">
+        <h3>Schedule once, post to every network</h3>
+        <p>See the whole month at a glance, drag drafts onto days and keep a steady rhythm with weekly queue slots.</p>
+        <ul class="ticks">
+          <li>Month, week and list views, with filters by account and status</li>
+          <li>Different text, hashtags and settings for each network</li>
+          <li>First comment, picture cropping and video up to 200 MB</li>
+          <li>Bulk upload from a spreadsheet file, with bad rows reported</li>
+          <li>Repeat your best evergreen posts</li>
+          <li>Tracked links with campaign tags and short addresses</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/calendar.png" width="1366" height="854" alt="Calendar with scheduled posts and a drafts list"></figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-approve" aria-labelledby="t-approve" hidden>
+      <div class="copy">
+        <h3>Nothing goes out until the right person says yes</h3>
+        <p>Keep a workspace for each brand or client, give people roles, and hold posts for approval.</p>
+        <ul class="ticks">
+          <li>Owner, editor, approver and viewer roles</li>
+          <li>Personal sign-in for your team, limited to chosen workspaces</li>
+          <li>Private review links: clients approve or comment with no account</li>
+          <li>Your team's own comments stay hidden from clients</li>
+          <li>A record of who approved what, and when</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/approvals.png" width="1366" height="854" alt="Approvals screen with posts waiting and buttons to approve or request changes"></figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-inbox" aria-labelledby="t-inbox" hidden>
+      <div class="copy">
+        <h3>Answer everyone from one inbox</h3>
+        <p>Comments, mentions and messages in one place, with the history of each person beside the conversation.</p>
+        <ul class="ticks">
+          <li>Contacts with tags, notes and lead marking</li>
+          <li>Assign messages to teammates and mark them done</li>
+          <li>Tone shown as an estimate from word lists, clearly labelled</li>
+          <li>Optional AI reply suggestions, always a draft you choose</li>
+          <li>WhatsApp conversations, with approved message templates</li>
+          <li>Alerts by email, Telegram, ntfy or your phone</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/inbox.png" width="1366" height="854" alt="Inbox listing comments and messages beside an open conversation"></figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-auto" aria-labelledby="t-auto" hidden>
+      <div class="copy">
+        <h3>Reply to the same questions once</h3>
+        <p>Build keyword flows that reply, message people, ask a question and save the answer as a lead.</p>
+        <ul class="ticks">
+          <li>Start from templates, such as sending a link when someone comments</li>
+          <li>Collect email addresses by asking in a direct message</li>
+          <li>Out-of-hours replies and thank-you flows</li>
+          <li>Broadcasts to contacts you choose</li>
+          <li>Built-in safety: automatic sends are capped each hour</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/automations.png" width="1366" height="854" alt="Automations screen with a keyword flow and four templates"></figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-results" aria-labelledby="t-results" hidden>
+      <div class="copy">
+        <h3>See what worked, and trust the numbers</h3>
+        <p>Every figure is labelled so nobody mistakes an estimate for a fact.</p>
+        <ul class="ticks">
+          <li>Results per post, per network and over time</li>
+          <li>Best times to post, from your own history</li>
+          <li>Which hashtags and formats do best</li>
+          <li>Whole Page figures for Facebook, Instagram and LinkedIn company Pages, where the network allows it</li>
+          <li>Printable client reports, competitor tracking and campaign links</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/analytics.png" width="1366" height="854" alt="Analytics overview with four headline figures and a chart of engagements over time"></figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="p-library" aria-labelledby="t-library" hidden>
+      <div class="copy">
+        <h3>Never start from a blank page</h3>
+        <p>Keep ideas, pictures, hashtags and templates ready to drop into a post.</p>
+        <ul class="ticks">
+          <li>An ideas list that turns into posts in one click</li>
+          <li>Saved hashtag groups and reusable snippets</li>
+          <li>Follow news feeds and turn new articles into drafts for you to edit</li>
+          <li>Media library with alt text and tags</li>
+          <li>Optional AI writing help, using your own Claude key</li>
+        </ul>
+      </div>
+      <figure class="frame"><div class="bar" aria-hidden="true"><i></i><i></i><i></i></div><img loading="lazy" src="img/library.png" width="1366" height="854" alt="Library with a list of saved post ideas"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="wrap included">
+  <h2>Everything that comes in the box</h2>
+  <div class="groups">
+    <div><h3>Publishing</h3><ul>
+      <li>Calendar, queue and bulk upload</li>
+      <li>Stories for Facebook and Instagram</li>
+      <li>Video for X, LinkedIn, Pinterest and TikTok</li>
+      <li>Evergreen recycling</li>
+      <li>Link in bio page</li>
+      <li>Browser extension to share any page</li>
+    </ul></div>
+    <div><h3>Teamwork</h3><ul>
+      <li>Workspaces for each brand or client</li>
+      <li>Roles and personal sign-in</li>
+      <li>Approvals and client review links</li>
+      <li>Audit log</li>
+      <li>Campaigns and categories</li>
+    </ul></div>
+    <div><h3>Engagement</h3><ul>
+      <li>Unified inbox and contacts</li>
+      <li>Keyword automations</li>
+      <li>Broadcasts</li>
+      <li>Listening and news monitoring</li>
+      <li>Staff advocacy posts</li>
+    </ul></div>
+    <div><h3>Results</h3><ul>
+      <li>Analytics with labelled figures</li>
+      <li>Best-time suggestions</li>
+      <li>Automatic figures from networks</li>
+      <li>Printable reports</li>
+      <li>Competitor tracking</li>
+    </ul></div>
+    <div><h3>Builders</h3><ul>
+      <li>Public API</li>
+      <li>Connection for AI assistants</li>
+      <li>Installable on your phone</li>
+      <li>Light and dark themes</li>
+      <li>Windows and Mac launchers</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="networks" class="band">
+  <div class="wrap">
+    <h2>Which networks, and how proven</h2>
+    <p class="sub">PostAcross is young. Its automated tests pass, but please try each network with a test account before relying on it.</p>
+    <div class="status">
+      <div class="live"><h3>Connected to the live service</h3>
+        <p class="chips"><span>LinkedIn profiles</span><span>LinkedIn company Pages</span><span>Facebook Pages</span><span>Instagram</span><span>X</span></p>
+        <p class="note">Connected successfully. Wider posting checks continue.</p></div>
+      <div class="built"><h3>Built, awaiting live proof</h3>
+        <p class="chips"><span>Mastodon</span><span>Bluesky</span><span>Telegram</span><span>Discord</span><span>Threads</span><span>Pinterest</span><span>YouTube</span><span>Google Business</span><span>TikTok</span><span>WhatsApp</span></p>
+        <p class="note">TikTok uploads a draft for you to publish. WhatsApp is for conversations, not posts.</p></div>
+      <div class="rest"><h3>Everything else</h3>
+        <p class="chips"><span>Zapier</span><span>Make</span><span>n8n</span><span>Post by hand</span></p>
+        <p class="note">Send posts to your automation tool, or get a reminder with the text ready to copy.</p></div>
+    </div>
+    <p class="muted narrow">Many networks need your own free developer account and their approval. X charges for posting through its API. Nobody can promise approval, including us.</p>
+  </div>
+</section>
+
+<section class="wrap own">
+  <h2>Owning it is a trade, and we will be plain about it</h2>
+  <div class="two">
+    <div class="get"><h3>What you get</h3>
+      <ul class="ticks">
+        <li>No software subscription, ever</li>
+        <li>Your data in a folder you control</li>
+        <li>As many workspaces and people as you need</li>
+        <li>Code you can read, change and keep</li>
+      </ul></div>
+    <div class="take"><h3>What you take on</h3>
+      <ul class="dots">
+        <li>Installing it, and updating it later</li>
+        <li>Backing up your data folder</li>
+        <li>Creating developer accounts on some networks</li>
+        <li>Keeping the computer on when posts are due</li>
+      </ul>
+      <p class="muted">Prefer not to? <a href="#pricing">We install and set it up for you.</a></p></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Built to be safe with your accounts</h2>
+    <div class="secs">
+      <p><strong>Encrypted tokens.</strong> Account tokens and passwords you add are stored with AES-256 encryption and never shown again.</p>
+      <p><strong>Personal passwords.</strong> Each person signs in with their own password, stored as a salted hash. Repeated wrong tries are locked out.</p>
+      <p><strong>Roles that hold.</strong> Editors cannot reach settings, keys or exports, and a person sees only the workspaces they are given.</p>
+      <p><strong>Safe outside requests.</strong> Web requests are checked so a bad link cannot reach devices on your own network.</p>
+      <p><strong>Private client links.</strong> Review pages need no login, run no scripts, expire, and can be deleted at once.</p>
+      <p><strong>Backups.</strong> Hosted copies save a database copy daily and keep the last seven.</p>
+    </div>
+    <p class="muted narrow">These are built-in safeguards, not an external certification. See <a href="https://github.com/Jayworks-Consulting/postacross" rel="noopener">the source code</a> to check any of them.</p>
+  </div>
+</section>
+
+<section class="wrap dev">
+  <div>
+    <h2>Connect your own tools and AI assistants</h2>
+    <p>A public API and an assistant connection let scripts, Zapier or an AI like Claude write drafts for you to review. Keys can be read-only, drafts-only or full, and nothing can post instantly through them.</p>
+    <ul class="ticks">
+      <li>Drafts-only keys cannot schedule or delete anything</li>
+      <li>Workspaces that need approval still get approval</li>
+      <li>Keys are shown once and stored as hashes</li>
+    </ul>
+  </div>
+  <pre class="code" aria-label="Example request"><code>curl -X POST https://your-address/public/v1/posts \
+  -H "Authorization: Bearer YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "accounts": [1, 2],
+    "body": "New roast arrives Friday.",
+    "mode": "draft"
+  }'</code></pre>
+</section>
+
+<section id="compare" class="band">
+  <div class="wrap">
+    <h2>How owning compares with a hosted tool</h2>
+    <p class="sub">Hosted tools are easier to start. Owning costs less over time and keeps control with you.</p>
+    <div class="scroll">
+    <table class="compare">
+      <thead><tr><th scope="col">What matters</th><th scope="col" class="us">PostAcross</th><th scope="col">Typical hosted tool</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Cost of the software</th><td class="us">Free, a one-off installation, or a monthly hosted plan</td><td>Monthly or yearly subscription</td></tr>
+        <tr><th scope="row">Extra teammates</th><td class="us">No software fee</td><td>Often priced per user or channel</td></tr>
+        <tr><th scope="row">Where your data lives</th><td class="us">Your computer or server</td><td>The vendor's servers</td></tr>
+        <tr><th scope="row">Source code</th><td class="us">Open, AGPL-3.0</td><td>Closed</td></tr>
+        <tr><th scope="row">Getting started</th><td class="us">Install it, have us do it, or use a hosted plan</td><td>Sign up and connect</td></tr>
+        <tr><th scope="row">Support</th><td class="us">Paid help, free route has none promised</td><td>Usually included in plans</td></tr>
+        <tr><th scope="row">Always online</th><td class="us">Only if your computer or server is</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="wrap pricing">
+  <h2>Simple plans, no per-seat fees</h2>
+  <p class="sub">We host PostAcross for you, or you run it yourself. Every plan has all the features and unlimited posts. Only the number of channels and people differs. The limits apply to plans we host; a copy you run yourself has none.</p>
+
+  <div class="billing" role="group" aria-label="Billing period">
+    <button type="button" data-bill="month" aria-pressed="true">Monthly</button>
+    <button type="button" data-bill="year" aria-pressed="false">Yearly, about 20% off</button>
+  </div>
+
+  <div class="plans four">
+    <article class="plan">
+      <h3>Standard</h3>
+      <p class="for">Best for one person or one brand</p>
+      <p class="price"><span data-m="$29" data-y="$23">$29</span><small> a month</small></p>
+      <ul class="ticks"><li>5 channels</li><li>One person, no team members</li><li>Unlimited posts</li><li>Public API and assistant connection</li></ul>
+      <a class="btn ghost" aria-disabled="true">Coming soon</a>
+    </article>
+    <article class="plan main">
+      <h3>Team</h3>
+      <p class="for">Best for small teams and creators</p>
+      <p class="price"><span data-m="$49" data-y="$39">$49</span><small> a month</small></p>
+      <ul class="ticks"><li>10 channels</li><li>Unlimited team members</li><li>Everything in Standard</li></ul>
+      <a class="btn" aria-disabled="true">Coming soon</a>
+    </article>
+    <article class="plan">
+      <h3>Pro</h3>
+      <p class="for">Best for growing brands</p>
+      <p class="price"><span data-m="$89" data-y="$71">$89</span><small> a month</small></p>
+      <ul class="ticks"><li>30 channels</li><li>Unlimited team members</li><li>Everything in Team</li></ul>
+      <a class="btn ghost" aria-disabled="true">Coming soon</a>
+    </article>
+    <article class="plan">
+      <h3>Ultimate</h3>
+      <p class="for">Best for agencies</p>
+      <p class="price"><span data-m="$149" data-y="$119">$149</span><small> a month</small></p>
+      <ul class="ticks"><li>100 channels</li><li>Unlimited team members</li><li>Everything in Pro</li></ul>
+      <a class="btn ghost" aria-disabled="true">Coming soon</a>
+    </article>
+  </div>
+  <p class="muted narrow">Prices are in US dollars. Hosted plans are being prepared and are not on sale yet. They will include a 7-day free trial. Many networks still need your own free developer app, and X charges for posting through its API. We can help with network approvals as a paid extra. See the <a href="terms.html#refunds">refund policy</a> and <a href="terms.html">terms of sale</a>.</p>
+
+  <h2 class="after">Want it installed for you?</h2>
+  <div class="plans one">
+    <article class="plan">
+      <h3>Installed for you</h3>
+      <p class="for">Best for businesses and agencies</p>
+      <p class="price" data-price="install">Price to be announced</p>
+      <ul class="ticks"><li>The full software, ready to use</li><li>Installed on your computer or host</li><li>Up to three accounts connected with you</li><li>One hour of training</li><li>14 days of setup help</li></ul>
+      <a class="btn ghost" data-contact="PostAcross installation">Ask about installation</a>
+    </article>
+  </div>
+  <p class="muted narrow">Prefer to run it yourself? The code is open source and free on <a href="https://github.com/Jayworks-Consulting/postacross" rel="noopener">GitHub</a>. You are paying for convenience and help, not for permission to use it.</p>
+
+  <h2 class="after">How installation works</h2>
+  <ol class="steps">
+    <li><strong>Ask</strong><span><a data-contact="PostAcross installation">Contact us</a> with your computer or host and the networks you use.</span></li>
+    <li><strong>Agree</strong><span>We confirm what is included and the price in writing.</span></li>
+    <li><strong>Install</strong><span>We set it up and connect your accounts together with you.</span></li>
+    <li><strong>Learn</strong><span>One hour of training, then 14 days of setup help.</span></li>
+  </ol>
+</section>
+
+<section id="questions" class="band">
+  <div class="wrap faq">
+    <h2>Questions</h2>
+    <details><summary>Do I need to be technical?</summary><p>Starting it on Windows is a double-click once Node.js is installed. Connecting networks takes patience because each has its own developer settings. If that sounds unwelcome, choose installation.</p></details>
+    <details><summary>Does my computer have to stay on?</summary><p>For posts to go out on time, yes. Or put it on an online host so it runs all the time. Posts that fell due while it was off go out when it starts again.</p></details>
+    <details><summary>Which computers does it run on?</summary><p>Anything that runs Node.js. Windows has a double-click launcher. Linux uses <code>node server.js</code>. A Mac launcher is included but has not been tried on a Mac yet.</p></details>
+    <details><summary>Can I run it online?</summary><p>Yes. A step-by-step guide for Railway is included, with a required strong password, login lockouts and daily database copies. It has not yet been tried on a live Railway deployment.</p></details>
+    <details><summary>Can I use it on my phone?</summary><p>Yes, once it is at a secure web address. You can add it to your home screen. Phone notifications work in a desktop browser and are not yet confirmed on phones.</p></details>
+    <details><summary>Do I need developer accounts on each network?</summary><p>For many, yes. You create a free developer app and connect it. Some networks need their approval first, and X charges for posting through its API.</p></details>
+    <details><summary>Is the AI part required?</summary><p>No. AI writing help is optional and uses your own Claude key. It only ever drafts text for you to choose from.</p></details>
+    <details><summary>Can my clients approve posts without logging in?</summary><p>Yes. You make a private review link for each client. They can approve, ask for changes or comment, and see only the posts you chose.</p></details>
+    <details><summary>Where does my data go?</summary><p>It stays in a folder on your computer or server. Your posts go to the networks you connect, and text goes to Claude only if you turn AI on.</p></details>
+    <details><summary>Why pay when the code is free?</summary><p>For someone to set it up with you, or to host it for you. If you are comfortable with GitHub, the free route is fine.</p></details>
+    <details><summary>What if it does not work for me?</summary><p>See the <a href="terms.html#refunds">refund policy</a>. We cannot promise a network will approve your account.</p></details>
+    <details><summary>Is it affiliated with the social networks?</summary><p>No. Network names belong to their owners, and PostAcross is not endorsed by any of them.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Own your social media tools</h2>
+    <p>Start free from GitHub, or have us install it or host it for you.</p>
+    <p class="actions"><a class="btn big light" href="#pricing">See pricing</a></p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div><a class="brand" href="#main"><img src="favicon.svg" alt="" width="28" height="28">PostAcross</a><p class="muted">Social media management you own. By Jayworks Consulting.</p></div>
+    <div><h3>Product</h3><a href="#tour">Product tour</a><a href="#networks">Networks</a><a href="#compare">Compare</a><a href="#pricing">Pricing</a></div>
+    <div><h3>Help</h3><a href="#questions">Questions</a><a href="terms.html#refunds">Refund policy</a><a href="terms.html">Terms of sale</a></div>
+    <div><h3>Open source</h3><a href="https://github.com/Jayworks-Consulting/postacross" rel="noopener">Source code</a><span class="muted">AGPL-3.0, no warranty</span></div>
+  </div>
+  <p class="wrap muted small">Network names belong to their owners. PostAcross is not affiliated with or endorsed by any of them.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="shop.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

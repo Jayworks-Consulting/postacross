@@ -136,7 +136,10 @@ function team() {
       Object.entries(ROLES).map(([k, [l, d]]) => h('label', { class: 'radio-card' }, h('input', { type: 'radio', name: 'role', checked: role === k, onchange: () => { role = k; } }), h('span', {}, h('b', l), h('span', { class: 'hint', style: { display: 'block' } }, d)))),
       access, field('Colour', c)), { actions: [{ label: 'Cancel' }, { label: m ? 'Save' : 'Add person', kind: 'primary', run: async () => { const b = { name: n.value, email: e.value, role, color: c.value, ...(access ? { workspaces: everything ? null : [...chosen] } : {}) }; try { m ? await put('/members/' + m.id, b) : await post('/members', b); location.reload(); } catch (x) { toast(x.message, true); return false; } } }] });
   };
+  const pl = state.boot.plan, bar = (u) => u.limit ? `${u.used} of ${u.limit} used` : `${u.used} in use, no limit`;
+  const planCard = pl ? h('div', { class: 'note', style: { marginBottom: '14px' } }, h('b', `Your plan: ${pl.label}`), h('div', { class: 'small' }, `Channels: ${bar(pl.channels)}. People: ${bar(pl.members)}.`), h('div', { class: 'small muted' }, 'Posts are unlimited. Nothing is removed if you go over, you just cannot add more until you upgrade.')) : null;
   return group('People', signin ? 'Each person signs in with their email and password.' : 'Choose who you are with the menu at the bottom of the sidebar.',
+    planCard,
     h('div', { class: 'list' }, members.map((m) => h('div', { class: 'row', style: { flexWrap: 'nowrap', gap: '12px' } }, avatar(m.name, m.color, 38),
       h('div', { class: 'grow' }, h('b', m.name, m.id === state.member?.id ? h('span', { class: 'badge', style: { marginLeft: '8px' } }, 'you') : null), h('div', { class: 'small muted truncate' }, m.email || ROLES[m.role]?.[1])),
       h('span', { class: 'badge info' }, ROLES[m.role]?.[0] || m.role),

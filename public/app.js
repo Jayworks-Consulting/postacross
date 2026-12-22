@@ -41,7 +41,7 @@ function renderSide() {
   const scroll = side.querySelector('.nav')?.scrollTop || 0;
   mount(side,
     h('div', { class: 'side-top' },
-      h('div', { class: 'brand' }, h('span', { class: 'logo', 'aria-hidden': 'true' }, 'P'), 'PostAcross'),
+      h('div', { class: 'brand' }, h('img', { class: 'logo', src: '/icon.svg', alt: '' }), 'PostAcross'),
       state.boot.workspaces.length ? sel([...state.boot.workspaces.map((w) => [w.id, w.name]), ['__new', '+ New workspace…']], state.ws?.id, (v) => {
         if (v === '__new') return newWorkspace();
         localStorage.setItem('pf_ws', v); location.reload();
@@ -138,7 +138,7 @@ function newWorkspace() {
 
 function welcome(root) {
   mount(root, h('div', { class: 'card', style: { maxWidth: '620px', margin: '8vh auto', textAlign: 'center', padding: '40px 28px' } },
-    h('div', { class: 'logo', style: { width: '48px', height: '48px', margin: '0 auto 12px', fontSize: '24px' } }, 'P'),
+    h('img', { src: '/icon.svg', alt: '', width: 48, height: 48, style: { display: 'block', margin: '0 auto 12px' } }),
     h('h1', 'Welcome to PostAcross'), h('p', { class: 'muted' }, 'Plan, publish, engage and measure every social account from one local workspace. Nothing leaves this computer unless you connect an account.'),
     h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '16px' } },
       h('button', { class: 'btn primary', onclick: newWorkspace }, 'Create my workspace'),

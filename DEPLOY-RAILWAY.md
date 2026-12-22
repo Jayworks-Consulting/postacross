@@ -19,6 +19,7 @@ Fork the PostAcross repository, or upload this folder to a repository of your ow
 | `POSTACROSS_DATA` | `/data` |
 | `POSTACROSS_PASSWORD` | A long password, at least 12 characters. You type it into the browser sign-in box. |
 | `POSTACROSS_KEY` | 64 random hex characters (see below). Protects your connected accounts' tokens. |
+| `POSTACROSS_PLAN` | Optional. `standard`, `team`, `pro` or `ultimate` caps channels and people for a copy you host for someone else (5/1, 10, 30, 100 channels; people unlimited from Team). Leave unset for no limits. |
 | `POSTACROSS_HOSTED` | `1` |
 
 Make the key in PowerShell on your computer:
@@ -53,5 +54,7 @@ There is no one-click import yet. The simple route is to start fresh on Railway 
 ## Rules for running it live
 - Keep it to **one instance**. Do not turn on replicas or serverless: the database is a single file.
 - Do not set `POSTACROSS_ALLOW_PRIVATE`.
-- Everyone who has the password can act as any team member (roles are chosen in the page, not enforced by sign-in). Share it only with people you trust. Real per-person sign-in is the next step.
+- Until an owner sets a personal password (Settings > Team), everyone who has the shared password can act as any team member. Set one so each person signs in with their own password and role.
 - Keep the uploaded-picture address in mind: pictures are public by address so Instagram can fetch them.
+
+Hosting for someone else? See `HOSTING-CUSTOMERS.md`.

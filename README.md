@@ -1,4 +1,4 @@
-# PostAcross
+# <img src="public/icon.svg" alt="" width="32" height="32"> PostAcross
 
 Free, open-source social media management that runs on your own computer or your own server. Plan and schedule posts, get approvals from your team and clients, answer messages, set up auto-replies and see your results, with your data staying with you.
 
@@ -64,7 +64,7 @@ Scheduling needs the app (or a computer running it) to be on at the scheduled ti
 
 ## Running it live
 
-See `DEPLOY-RAILWAY.md` for putting PostAcross on Railway so it runs all the time at a public address. On a host it refuses to start without a strong password, answers `/health`, locks out password guessing, saves a database copy every day and can take its encryption key from `POSTACROSS_KEY`. Keep it to one running copy.
+See `DEPLOY-RAILWAY.md` for putting PostAcross on Railway so it runs all the time at a public address. On a host it refuses to start without a strong password, answers `/health`, locks out password guessing, saves a database copy every day and can take its encryption key from `POSTACROSS_KEY`. Keep it to one running copy. To host a copy for a customer on a plan, see `HOSTING-CUSTOMERS.md`.
 
 ## Client review links
 
