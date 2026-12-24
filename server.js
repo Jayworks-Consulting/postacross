@@ -347,6 +347,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   checkStartup();
   const host = process.env.HOST || (HOSTED ? '0.0.0.0' : '127.0.0.1');
   const server = createServer();
+  // Starting it twice (a double-clicked shortcut) should say so, not print a stack trace.
+  server.once('error', (e) => {
+    console.error(e.code === 'EADDRINUSE' ? `PostAcross is already running, or another program is using port ${PORT}. Open http://localhost:${PORT} in your browser.` : `PostAcross could not start: ${e.message}`);
+    process.exit(1);
+  });
   server.listen(PORT, host, () => {
     console.log(`PostAcross is running at http://${host === '0.0.0.0' ? '0.0.0.0' : 'localhost'}:${PORT}  (data: ${DATA})`);
     if (host !== '127.0.0.1' && !process.env.POSTACROSS_PASSWORD) console.warn('Warning: listening beyond this computer without POSTACROSS_PASSWORD set.');

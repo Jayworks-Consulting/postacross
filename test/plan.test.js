@@ -84,3 +84,18 @@ test('an unknown plan name stops a hosted copy from starting instead of removing
   assert.match(r.stderr, /POSTACROSS_PLAN must be one of/);
   try { rmSync(d, { recursive: true, force: true }); } catch { /* locked */ }
 });
+
+test('the sample workspace takes no places, and switching accounts on or making them real does', async () => {
+  process.env.POSTACROSS_PLAN = 'standard';
+  run(`DELETE FROM accounts`); run(`DELETE FROM members WHERE id<>1`);
+  assert.equal((await call('POST', '/seed/sample')).status, 200);
+  assert.deepEqual([PL.usage().channels.used, PL.usage().members.used], [0, 1]);
+  const ids = [];
+  for (let i = 0; i < 5; i++) ids.push((await (await addAccount('mastodon', 'N' + i)).json()).id);
+  assert.equal((await call('PUT', `/accounts/${ids[0]}`, { active: false })).status, 200);
+  assert.equal((await addAccount('mastodon', 'N5')).status, 200); // the switched-off one freed its place
+  assert.equal((await call('PUT', `/accounts/${ids[0]}`, { active: true })).status, 403);
+  const sample = get('SELECT a.id, a.ws FROM accounts a JOIN workspaces w ON w.id=a.ws WHERE w.is_sample=1 LIMIT 1');
+  const r = await fetch(`${base}/api/accounts/${sample.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-postacross': '1', 'x-workspace': String(sample.ws), 'x-ws': String(sample.ws) }, body: JSON.stringify({ adapter: 'manual' }) });
+  assert.equal(r.status, 403);
+});

@@ -27,7 +27,7 @@ export default async function render(root) {
     const net = sel(Object.entries(state.boot.networks).map(([k, v]) => [k, v.label]), c?.network || view.net || b.mine[0]?.network || 'instagram');
     const hd = h('input', { type: 'text', value: c?.handle || '', placeholder: 'e.g. cornerroasters (optional)' });
     modal(c ? 'Edit competitor' : 'Track a competitor', h('div', {}, field('Name', n), field('Network', net, 'Track the same business once per network you want to compare.'), field('Handle', hd),
-      h('p', { class: 'hint' }, 'You type in public numbers you can see on their profile. Nothing is scraped.')),
+      h('p', { class: 'hint' }, 'Public numbers only; nothing is scraped. Changing the network or handle removes anything read from the old account.')),
       { actions: [{ label: 'Cancel' }, { label: c ? 'Save' : 'Next: add their numbers', kind: 'primary', run: async () => {
         const body = { name: n.value, network: net.value, handle: hd.value };
         const r = await guard(() => (c ? put('/r/competitors/' + c.id, body) : post('/r/competitors', body)), c ? 'Saved' : undefined);
@@ -55,8 +55,8 @@ export default async function render(root) {
       } }] });
   }
   function history(c) {
-    const close = modal(`${c.name}: saved numbers`, c.stats.length ? h('div', { class: 'scroll-x' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['Date', 'Followers', 'Posts/week', 'Likes', 'Comments', 'Shares', ''].map((t, i) => h('th', { class: i ? 'n' : '' }, t)))),
-      h('tbody', {}, c.stats.slice().reverse().map((s) => h('tr', {}, h('td', { class: 'nowrap' }, niceDay(s.day)), ['followers', 'posts', 'avg_likes', 'avg_comments', 'avg_shares'].map((k) => h('td', { class: 'n' }, s[k] == null ? '—' : fmtNum(s[k]))),
+    const close = modal(`${c.name}: saved numbers`, c.stats.length ? h('div', { class: 'scroll-x' }, h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['Date', 'Followers', 'Posts/week', 'Likes', 'Comments', 'Shares', 'Source', ''].map((t, i) => h('th', { class: i ? 'n' : '' }, t)))),
+      h('tbody', {}, c.stats.slice().reverse().map((s) => h('tr', {}, h('td', { class: 'nowrap' }, niceDay(s.day)), ['followers', 'posts', 'avg_likes', 'avg_comments', 'avg_shares'].map((k) => h('td', { class: 'n' }, s[k] == null ? '—' : fmtNum(s[k]))), h('td', { class: 'n' }, s.source === 'api' ? 'network' : s.source),
         h('td', { class: 'n' }, canEdit() ? h('button', { class: 'btn ghost sm icon', 'aria-label': `Delete numbers for ${niceDay(s.day)}`, onclick: async () => { close(); if (await confirmBox(`Delete the numbers for ${niceDay(s.day)}?`, 'Delete') && await guard(() => del(`/competitors/${c.id}/stats/${s.day}`), 'Deleted')) redo(); } }, icon('close', 14)) : null))))))
       : empty('No numbers yet', null, null, 'chart'), { wide: true });
   }

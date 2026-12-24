@@ -11,7 +11,6 @@ export default async function working(root, tabs, redo) {
   const query = { network: view.network, ...(view.month ? { month: view.month } : {}) };
   const r = await get('/competitors/report', query);
   view.month = r.month;
-  const current = new Date().toISOString().slice(0, 7);
 
   // ---------- add an account from its address ----------
   const link = h('input', { type: 'url', placeholder: 'https://instagram.com/theirname', 'aria-label': 'Profile address' });
@@ -75,7 +74,7 @@ export default async function working(root, tabs, redo) {
   function head() {
     return h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', 'Competitors'), h('p', 'See what others posted this month and what people responded to, to decide what to make next.')),
       h('div', { class: 'row', style: { gap: '8px' } },
-        sel(lastMonths(current).map((m) => [m, monthName(m)]), view.month, (v) => { view.month = v; redo(); }, { 'aria-label': 'Month' }),
+        sel(lastMonths(r.current).map((m) => [m, monthName(m)]), view.month, (v) => { view.month = v; redo(); }, { 'aria-label': 'Month' }),
         sel([['', 'All networks'], ...Object.entries(state.boot.networks).filter(([k]) => k !== 'whatsapp').map(([k, v]) => [k, v.label])], view.network, (v) => { view.network = v; redo(); }, { 'aria-label': 'Network' })));
   }
 

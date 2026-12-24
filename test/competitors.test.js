@@ -92,9 +92,25 @@ test('the month report compares each post with what its own account usually gets
 
 test('removing or repointing a competitor removes its posts', () => {
   const id = get('SELECT id FROM competitors WHERE ws=2').id;
+  run("INSERT INTO competitor_posts(ws,competitor_id,ext_id,published_at,source) VALUES(2,?,'read',1,'api')", id);
+  C.update('competitors', 2, id, { handle: '@S' }); // the same account written differently
+  assert.equal(all("SELECT * FROM competitor_posts WHERE competitor_id=? AND source='api'", id).length, 1);
   C.update('competitors', 2, id, { handle: 'other' });
-  assert.equal(all('SELECT * FROM competitor_posts WHERE competitor_id=?', id).length, 0);
+  assert.equal(all("SELECT * FROM competitor_posts WHERE competitor_id=? AND source='api'", id).length, 0);
+  assert.equal(all('SELECT * FROM competitor_posts WHERE competitor_id=?', id).length, 6); // typed ones stay
   CP.addPosts(2, id, { day: '2026-02-01', text: 'x' }, 'UTC');
   C.remove('competitors', 2, id);
   assert.equal(all('SELECT * FROM competitor_posts WHERE competitor_id=?', id).length, 0);
+});
+
+test('post links are not mistaken for profiles, and bad or repeated rows are not saved quietly', () => {
+  for (const u of ['https://instagram.com/p/abc', 'https://instagram.com/reel/abc', 'https://youtube.com/watch?v=1', 'https://x.com/i/status/1']) assert.throws(() => CP.parseLink(u), u);
+  assert.equal(CP.parseLink('https://youtube.com/channel/UCabc').handle, 'UCabc');
+  assert.equal(CP.parseLink('https://facebook.com/profile.php?id=123').handle, '123');
+  const id = get("SELECT id FROM competitors WHERE ws=1 AND network='instagram'").id;
+  const out = CP.addPosts(1, id, { csv: 'day,url,text\n2026-02-31,,x\n2026-02-01,https://www.instagram.com/p/a/?igsh=1,again' }, 'UTC');
+  assert.equal(out.updated, 0);
+  assert.match(out.errors[0].error, /real day/);
+  assert.match(out.errors[1].error, /already read/);
+  assert.throws(() => CP.addPosts(1, id, { csv: 'day,text\n' + '2026-02-01,x\n'.repeat(501) }, 'UTC'), /500 rows/);
 });

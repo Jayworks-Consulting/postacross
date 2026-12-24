@@ -185,6 +185,14 @@ Needs your public https address.
 - [ ] API key: list accounts and create a draft
 - [ ] Connect Claude or another assistant to `/mcp` with a drafts-only key and ask for a draft
 
+## 16. Competitors
+
+- [ ] Paste a Bluesky profile address: posts appear and match the profile
+- [ ] Paste a Mastodon profile address: posts appear and match the profile
+- [ ] Paste an Instagram business profile (first switch on figures for your own Instagram account, tick the extra permission and reconnect): posts appear, or note Meta's exact message
+- [ ] Add a LinkedIn competitor's post by hand, then paste several from a spreadsheet
+- [ ] "Where to head next" makes sense against what you can see on those profiles
+
 ## Results
 
 | Network | Date | Passed | Failed | Exact error message (no secrets) |

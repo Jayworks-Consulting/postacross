@@ -4,7 +4,7 @@ Free, open-source social media management that runs on your own computer or your
 
 No framework, no build step, no dependencies: Node.js, `node:sqlite`, plain HTML, CSS and JavaScript.
 
-> **Project status: early.** The automated tests pass, but much of the connection to the networks has only been tested against stand-in servers. LinkedIn and Meta (Facebook and Instagram) have been connected to the real services. X, Threads, Pinterest, YouTube, Google Business, TikTok, WhatsApp, alerts and automatic results have not been confirmed live. Try with a test account first.
+> **Project status: early.** The automated tests pass, but much of the connection to the networks has only been tested against stand-in servers. LinkedIn (profiles and company Pages), Meta (Facebook and Instagram) and X have been connected to the real services, though posting has not been checked on every one. Competitor post reading, Threads, Pinterest, YouTube, Google Business, TikTok, WhatsApp, alerts and automatic results have not been confirmed live. Try with a test account first.
 
 ## Team sign-in
 Under Settings > Team, give an owner an email and choose "Set a password". From then on each person signs in with their own email and password, and their role applies. You can limit each person to certain workspaces; for clients who only need to approve posts, a review link is simpler. Locked out? Start with `POSTACROSS_SIGNIN=off`.
@@ -21,7 +21,7 @@ With a public https address, PostAcross can be installed like an app (Android: m
 - **Publishing:** calendar, weekly queue, bulk upload from CSV, per-network text and settings, first comment, image cropping, evergreen recycling, RSS to drafts.
 - **Teamwork:** several workspaces (one per brand or client), roles, approvals, client review links that need no account.
 - **Engagement:** one inbox, contacts, keyword auto-replies, broadcasts, listening.
-- **Results:** analytics, best times from your own posts, competitor tracking, campaigns with tracked links, printable reports, link in bio.
+- **Results:** analytics, best times from your own posts, competitor research (what others posted and what drew a response, through official services or typed by you), campaigns with tracked links, printable reports, link in bio.
 - **For builders:** a public API and an MCP connection for AI assistants.
 
 ## Install
