@@ -134,7 +134,7 @@ export default async function render(root) {
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); go(); } });
     const use = (s) => { ta.value = s.body.replace(/\{\{\s*first_name\s*\}\}/g, first).replace(/\{\{\s*handle\s*\}\}/g, m.author_handle); drafts.set(m.id, ta.value); send.disabled = false; grow(); ta.focus(); };
     const aiBox = h('div', { class: 'col', style: { gap: '6px', marginBottom: '8px' } });
-    const suggest = state.boot.ai ? h('button', { class: 'btn sm ghost', title: 'Sends this message to Anthropic to draft replies', onclick: async (e) => {
+    const suggest = state.boot.ai ? h('button', { class: 'btn sm ghost', title: `Sends this message to ${state.boot.aiName} to draft replies`, onclick: async (e) => {
       const b = e.currentTarget; b.disabled = true;
       const r = await guard(() => post('/helper', { action: 'reply', item: m.id }));
       b.disabled = false;
@@ -177,7 +177,7 @@ export default async function render(root) {
         c && canReply ? h('button', { class: 'chip', 'aria-pressed': String(!!c.lead), onclick: async () => { if (await guard(() => put('/r/contacts/' + c.id, { lead: c.lead ? 0 : 1 }), c.lead ? 'Lead removed' : 'Marked as a lead')) open(m.id, box.classList.contains('reading')); } }, icon('star', 14), c.lead ? 'Lead' : 'Mark as lead') : null),
       h('div', { class: 'ib-sec' }, h('span', { class: 'badge ' + SENT[m.sentiment]?.[0] }, SENT[m.sentiment]?.[1] || 'No tone'), h('div', { class: 'hint', style: { marginTop: '4px' } }, 'Estimated from word lists; sarcasm is missed.')),
       h('div', { class: 'ib-sec' }, h('div', { class: 'lbl' }, 'Assigned to'), sel([['', 'Nobody'], ...members.map((x) => [x.id, x.name])], m.assignee || '', async (v) => { if (await guard(() => put('/inbox/' + m.id, { assignee: v || null }), 'Assignment saved')) loadList(); }, { 'aria-label': 'Assigned to', disabled: !canReply })),
-      h('div', { class: 'ib-sec' }, h('div', { class: 'lbl' }, 'Tags'), m.tags.length ? h('div', { class: 'row', style: { margin: '4px 0 8px' } }, m.tags.map((t) => h('span', { class: 'badge info' }, t, canReply ? h('button', { class: 'tag-x', 'aria-label': `Remove tag ${t}`, onclick: () => saveTags(m.tags.filter((x) => x !== t)) }, '×') : null))) : null, canReply ? tag : null),
+      h('div', { class: 'ib-sec' }, h('div', { class: 'lbl' }, 'Tags'), m.tags.length ? h('div', { class: 'row', style: { margin: '4px 0 8px' } }, m.tags.map((t) => h('span', { class: 'badge info' }, t, canReply ? h('button', { class: 'tag-x', 'aria-label': `Remove tag ${t}`, onclick: () => saveTags(m.tags.filter((x) => x !== t)) }, icon('close', 12)) : null))) : null, canReply ? tag : null),
       h('div', { class: 'ib-sec' }, h('div', { class: 'lbl' }, 'Earlier messages'), m.history.length ? h('div', { class: 'list' }, m.history.map((x) => h('button', { class: 'ib-hist', onclick: () => open(x.id) }, h('span', { class: 'small muted' }, `${KIND[x.kind]} · ${ago(x.received_at)}`), h('span', { class: 'truncate' }, x.body)))) : h('div', { class: 'small muted' }, 'First time you have heard from them.')));
   }
 
@@ -192,8 +192,10 @@ export default async function render(root) {
     const s = (await get('/analytics/overview', { from: Date.now() - 30 * 864e5 }).catch(() => null))?.inbox;
     if (s) statsHost.textContent = `Last 30 days: ${s.total} messages · typical first reply ${dur(s.medianFirstReplyMs)} · ${s.automated} automated`;
   }
+  let shown = false;
   const keys = (e) => {
-    if (!box.isConnected) return document.removeEventListener('keydown', keys);
+    if (!box.isConnected) return shown ? document.removeEventListener('keydown', keys) : undefined; // still loading
+    shown = true;
     if (!(e.target instanceof Element) || e.target.matches('input,textarea,select,button,a') || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.scrim,.menu')) return;
     const i = items.findIndex((m) => m.id === selId);
     if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); const n = items[Math.min(items.length - 1, i + 1)]; if (n) open(n.id); }
@@ -203,7 +205,7 @@ export default async function render(root) {
   };
   document.addEventListener('keydown', keys);
   // Pick up new messages without disturbing what is being typed.
-  const timer = setInterval(() => { if (!box.isConnected) return clearInterval(timer); if (!picked.size && !document.querySelector('.scrim,.menu')) loadList(); }, 30000);
+  const timer = setInterval(() => { if (!box.isConnected) return shown && clearInterval(timer); shown = true; if (!picked.size && !document.querySelector('.scrim,.menu')) loadList(); }, 30000);
 
   const search = h('input', { type: 'search', placeholder: 'Search messages…', 'aria-label': 'Search messages', oninput: (e) => { clearTimeout(search._t); search._t = setTimeout(() => { F.q = e.target.value; loadList(true); }, 250); } });
   mount(box, h('div', { class: 'ib-list' },

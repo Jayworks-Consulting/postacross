@@ -1,4 +1,4 @@
-import { h, state, get, put, post, mount, modal, confirmBox, pageHead, empty, sel, zparts, zToEpoch, fmtTime, fmtDate, fmtDateTime, DOW, guard, toast, netTile, netInfo, statusBadge, hourLabel, icon } from '../ui.js';
+import { h, state, get, put, post, mount, modal, confirmBox, pageHead, empty, sel, zparts, zToEpoch, fmtTime, fmtDate, fmtDateTime, DOW, guard, toast, netTile, netInfo, statusBadge, hourLabel, icon, mediaThumb } from '../ui.js';
 import { openPost } from './_post.js';
 
 const PREF = 'pf_cal';
@@ -11,6 +11,7 @@ export default async function render(root, ctx) {
   const phone = window.matchMedia('(max-width: 720px)').matches;
   const S = { view: ctx.query.view || (phone ? 'list' : pref.view || 'month'), anchor: Date.now(), account: pref.account || '', status: '' };
   const canEdit = ['owner', 'editor'].includes(state.member?.role);
+  if (S.account && !state.accounts.some((a) => a.id === +S.account)) S.account = ''; // saved from another workspace, or deleted
   const host = h('div', { class: 'cal-page' });
   mount(root, host);
   let dragging = null, seq = 0;
@@ -48,7 +49,7 @@ export default async function render(root, ctx) {
       ondragend: () => { dragging = null; host.classList.remove('dragging'); },
       onclick: (e) => { e.stopPropagation(); openPost(p.id, draw); } },
       h('span', { class: 'ev-top' }, nets.slice(0, 3).map((n) => netTile(n, 16)), at(p) ? h('b', fmtTime(at(p))) : h('b', 'No date'), p.status === 'published' ? icon('check', 12) : p.status === 'pending_approval' ? icon('clock', 12) : ['failed', 'partial'].includes(p.status) ? icon('alert', 12) : null),
-      h('span', { class: 'ev-body' }, p.media[0] ? h('img', { src: `/media/${p.media[0]}/x`, alt: '', loading: 'lazy' }) : null, h('span', {}, p.body || '(media post)')));
+      h('span', { class: 'ev-body' }, p.media[0] ? mediaThumb(p.media[0], { loading: 'lazy' }) : null, h('span', {}, p.body || '(media post)')));
   }
 
   // ---------- views ----------
@@ -120,7 +121,7 @@ export default async function render(root, ctx) {
     if (!accId) return empty('No visual account yet', 'Add an Instagram, TikTok or Pinterest account to plan your grid.', h('a', { class: 'btn primary', href: '#/accounts?add=1' }, 'Add account'), 'library');
     const mine = posts.filter((p) => p.targets.some((t) => t.account_id === accId)).sort((a, b) => (at(b) || b.created_at) - (at(a) || a.created_at));
     return h('div', {}, h('p', { class: 'muted' }, `Newest first, the way the profile grid shows them. Showing ${visual.find((a) => a.id === accId).name}; change it with the account filter.`),
-      h('div', { class: 'igrid' }, mine.slice(0, 30).map((p) => h('button', { class: 'tile', 'aria-label': p.body || 'Media post', onclick: () => openPost(p.id, draw) }, p.media[0] ? h('img', { src: `/media/${p.media[0]}/x`, alt: '' }) : h('span', {}, (p.body || '').slice(0, 70)), h('span', { class: 'st' }, statusBadge(p.status))))));
+      h('div', { class: 'igrid' }, mine.slice(0, 30).map((p) => h('button', { class: 'tile', 'aria-label': p.body || 'Media post', onclick: () => openPost(p.id, draw) }, p.media[0] ? mediaThumb(p.media[0]) : h('span', {}, (p.body || '').slice(0, 70)), h('span', { class: 'st' }, statusBadge(p.status))))));
   }
 
   // Drafts without a date wait here until they are dragged onto a day.
@@ -160,8 +161,11 @@ export default async function render(root, ctx) {
       S.view === 'grid' ? null : h('div', { class: 'hint', style: { marginTop: '12px' } }, 'Drag a post to move it. ', h('kbd', '←'), ' ', h('kbd', '→'), ' to page, ', h('kbd', 'T'), ' for today.'));
   }
 
+  let shown = false;
   const keys = (e) => {
-    if (!host.isConnected) return document.removeEventListener('keydown', keys);
+    // Not on the page yet while the first load runs; gone for good only after it has been there.
+    if (!host.isConnected) return shown ? document.removeEventListener('keydown', keys) : undefined;
+    shown = true;
     if (e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.scrim')) return;
     if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1);
     if (e.key === 't') { S.anchor = Date.now(); draw(); }

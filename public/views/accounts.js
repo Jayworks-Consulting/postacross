@@ -1,7 +1,7 @@
 import { h, state, get, post, put, del, mount, empty, guard, toast, modal, field, ago, fmtDateTime, confirmBox, copy, menu, icon, netTile, netInfo } from '../ui.js';
 import { refreshAccounts } from '../app.js';
 import { manageTemplates } from './_wa.js';
-import { guide, copyRow, callback, permChips, PERMS, NEEDS, explain, fixBlock, troubleshoot } from './_guides.js';
+import { guide, copyRow, callback, permChips, NEEDS, explain, fixBlock, troubleshoot } from './_guides.js';
 
 // Which connection methods make sense for each network. Direct ones come first and are preselected.
 const DIRECT = { instagram: ['instagram'], facebook: ['facebook_page'], x: ['x'], linkedin: ['linkedin', 'linkedin_page'], mastodon: ['mastodon'], bluesky: ['bluesky'], telegram: ['telegram'], discord: ['discord'], threads: ['threads'], pinterest: ['pinterest'], youtube: ['youtube'], google_business: ['google_business'], tiktok: ['tiktok'], whatsapp: ['whatsapp'] };

@@ -1,4 +1,4 @@
-import { h, state, get, put, mount, empty, guard, toast, modal, confirmBox, netTile, netInfo, DOW, hourLabel, fmtTime, fmtDate, fmtDateTime, statusBadge, basis, icon, zparts, zToEpoch } from '../ui.js';
+import { h, state, get, put, mount, empty, guard, toast, modal, confirmBox, netTile, netInfo, DOW, hourLabel, fmtTime, fmtDate, fmtDateTime, statusBadge, basis, icon, zparts, zToEpoch, mediaThumb } from '../ui.js';
 import { openPost } from './_post.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -50,7 +50,7 @@ export default async function render(root) {
     const movable = canEdit;
     const row = h('div', { class: 'q-slot filled', draggable: movable, ondragstart: (e) => { dragging = p; e.dataTransfer.setData('text/plain', String(p.id)); e.dataTransfer.effectAllowed = 'move'; }, ondragend: () => { dragging = null; } },
       h('div', { class: 'q-time' }, h('b', fmtTime(p.scheduled_at)), custom ? h('span', { class: 'small muted' }, 'custom') : null),
-      h('button', { class: 'q-post', onclick: () => openPost(p.id, reload) }, p.media[0] ? h('img', { src: `/media/${p.media[0]}/x`, alt: '' }) : null, h('span', { class: 'q-text' }, p.body || '(media post)'),
+      h('button', { class: 'q-post', onclick: () => openPost(p.id, reload) }, p.media[0] ? mediaThumb(p.media[0]) : null, h('span', { class: 'q-text' }, p.body || '(media post)'),
         p.status !== 'scheduled' ? statusBadge(p.status) : null, p.targets.length > 1 ? h('span', { class: 'badge', title: p.targets.map((t) => t.account_name).join(', ') }, `+${p.targets.length - 1}`) : null),
       movable ? h('div', { class: 'q-move' }, h('button', { class: 'btn ghost sm icon', disabled: i === 0, 'aria-label': 'Move earlier (swap with the post before)', onclick: () => swap(p, list[i - 1]) }, h('span', { class: 'up' }, icon('arrow'))),
         h('button', { class: 'btn ghost sm icon', disabled: i === list.length - 1, 'aria-label': 'Move later (swap with the post after)', onclick: () => swap(p, list[i + 1]) }, h('span', { class: 'down' }, icon('arrow')))) : null);
@@ -121,7 +121,7 @@ export default async function render(root) {
           h('div', { class: 'row' }, suggestions.map((s) => { const has = q.slots.some((x) => x.dow === s.dow && x.minute === s.hour * 60); return h('button', { class: 'chip', disabled: has, onclick: () => saveSlots(merge(q.slots, [{ dow: s.dow, minute: s.hour * 60 }]), 'Time added') }, has ? icon('check', 14) : icon('plus', 14), `${DOW[s.dow]} ${hourLabel(s.hour)}`); })), basis(bt.basis)] : null) : null,
       h('div', { class: 'card' }, h('div', { class: 'row between' }, h('h2', 'Weekly schedule'), canEdit && q.slots.length ? h('button', { class: 'btn ghost sm', onclick: async () => { if (await confirmBox('Remove every posting time for this account? Posts already scheduled stay where they are.', 'Remove all')) saveSlots([], 'Times removed'); } }, 'Clear all') : null),
         h('div', { class: 'q-week' }, WEEK.map((d) => h('div', {}, h('div', { class: 'lbl' }, DOW[d]),
-          q.slots.filter((s) => s.dow === d).sort((a, b) => a.minute - b.minute).map((s) => h('span', { class: 'q-chip' }, label(s.minute), canEdit ? h('button', { 'aria-label': `Remove ${label(s.minute)} on ${DOW[d]}`, onclick: () => saveSlots(q.slots.filter((x) => !(x.dow === s.dow && x.minute === s.minute)), 'Time removed') }, '×') : null)),
+          q.slots.filter((s) => s.dow === d).sort((a, b) => a.minute - b.minute).map((s) => h('span', { class: 'q-chip' }, label(s.minute), canEdit ? h('button', { 'aria-label': `Remove ${label(s.minute)} on ${DOW[d]}`, onclick: () => saveSlots(q.slots.filter((x) => !(x.dow === s.dow && x.minute === s.minute)), 'Time removed') }, icon('close', 12)) : null)),
           q.slots.some((s) => s.dow === d) ? null : h('span', { class: 'small muted' }, '—')))),
         h('div', { class: 'hint', style: { marginTop: '10px' } }, `Times are in ${state.ws.tz}. Changes save as you make them.`)));
   }

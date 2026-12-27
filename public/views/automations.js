@@ -48,11 +48,11 @@ async function flows(redo, stats) {
       return h('article', { class: 'card auto' + (a.active ? '' : ' off') },
         h('div', { class: 'row', style: { flexWrap: 'nowrap', gap: '12px' } }, acc ? netTile(acc.network, 36) : h('span', { class: 'any-tile' }, icon('bolt')),
           h('div', { class: 'grow' }, h('a', { class: 'auto-name truncate', href: '#/automations/' + a.id }, a.name), h('div', { class: 'small muted truncate' }, `${TRIGGERS[a.trigger]?.[0]} · ${acc ? acc.name : 'any account'} · ran ${fmtNum(a.runs)} time${a.runs === 1 ? '' : 's'}`)),
-          canEdit() ? h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: !!a.active, 'aria-label': `${a.name} on or off`, onchange: async (e) => { if (await guard(() => put('/r/automations/' + a.id, { active: e.target.checked }), e.target.checked ? 'Switched on' : 'Switched off')) redo(); } }) : null,
+          canEdit() ? h('input', { type: 'checkbox', role: 'switch', class: 'switch', checked: !!a.active, 'aria-label': `${a.name} on or off`, onchange: async (e) => { if (await guard(() => put('/r/automations/' + a.id, { active: e.target.checked }), e.target.checked ? 'Switched on' : 'Switched off')) { drafts.delete(a.id); redo(); } } }) : null,
           h('button', { class: 'btn ghost sm icon', 'aria-label': `Actions for ${a.name}`, 'aria-haspopup': 'menu', onclick: (e) => menu(e.currentTarget, [
             { label: 'Open', icon: 'compose', run: () => { location.hash = '#/automations/' + a.id; } }, { label: 'History', icon: 'clock', run: () => history_(a) },
             canEdit() ? { label: 'Duplicate', icon: 'file', run: async () => { if (await guard(() => post('/r/automations', { ...a, name: a.name + ' (copy)', active: false }), 'Duplicated, switched off')) redo(); } } : null,
-            canEdit() ? { label: 'Delete', icon: 'close', danger: true, run: async () => { if (await confirmBox('Delete this automation and its history?', 'Delete') && await guard(() => del('/r/automations/' + a.id), 'Deleted')) redo(); } } : null]) }, icon('more'))),
+            canEdit() ? { label: 'Delete', icon: 'close', danger: true, run: async () => { if (await confirmBox('Delete this automation and its history?', 'Delete') && await guard(() => del('/r/automations/' + a.id), 'Deleted')) { drafts.delete(a.id); redo(); } } } : null]) }, icon('more'))),
         flowLine(a));
     })) : null,
     canEdit() ? templates : list.length ? null : empty('No automations yet', null, null, 'bolt'));
@@ -100,15 +100,15 @@ async function builder(root, ctx) {
   const key = id || 'new:' + (template?.id || '');
   const original = clone(saved || { ...BLANK, ...(template ? clone(template.flow) : {}) });
   const D = drafts.get(key) || clone(original);
-  drafts.set(key, D);
   const readOnly = !canEdit();
   let seq = 0, timer, sampleText = D.keywords[0] ? D.keywords[0].toUpperCase() + ' please' : 'Hello there';
 
   const flow = h('div', { class: 'flow' }), phone = h('div', { class: 'phone-screen', 'aria-live': 'polite' }), warn = h('div'), bar = h('div');
   const changed = () => JSON.stringify(D) !== JSON.stringify(original);
-  const touch = () => { drawBar(); drawWarnings(); clearTimeout(timer); timer = setTimeout(preview, 250); };
+  const touch = () => { drafts.set(key, D); drawBar(); drawWarnings(); clearTimeout(timer); timer = setTimeout(preview, 250); };
 
   async function preview() {
+    if (readOnly) return mount(phone, h('div', { class: 'note' }, 'Trying a message needs an owner or editor.'));
     const n = ++seq;
     const r = await post('/automations/test', { automation: D, sample: { body: sampleText, kind: D.trigger } }).catch(() => null);
     if (n !== seq || !r) return;
@@ -160,7 +160,7 @@ async function builder(root, ctx) {
   }
   function triggerCard() {
     const words = h('div', { class: 'words' });
-    const drawWords = () => mount(words, D.keywords.map((k) => h('span', { class: 'word' }, k, readOnly ? null : h('button', { 'aria-label': `Remove ${k}`, onclick: () => { D.keywords = D.keywords.filter((x) => x !== k); drawWords(); touch(); } }, '×'))), readOnly ? null : input);
+    const drawWords = () => mount(words, D.keywords.map((k) => h('span', { class: 'word' }, k, readOnly ? null : h('button', { 'aria-label': `Remove ${k}`, onclick: () => { D.keywords = D.keywords.filter((x) => x !== k); drawWords(); touch(); } }, icon('close', 12)))), readOnly ? null : input);
     const addWords = (v) => { const next = v.split(',').map((x) => x.trim()).filter((x) => x && !D.keywords.includes(x)); if (next.length) { D.keywords = [...D.keywords, ...next]; if (D.keywords.length === next.length) { sampleText = next[0].toUpperCase() + ' please'; sample.value = sampleText; } drawWords(); touch(); input.focus(); } };
     const input = h('input', { type: 'text', class: 'word-in', placeholder: D.keywords.length ? 'Add another' : 'Type a word and press Enter', 'aria-label': 'Add a keyword',
       onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ',') && e.target.value.trim()) { e.preventDefault(); const v = e.target.value; e.target.value = ''; addWords(v); } if (e.key === 'Backspace' && !e.target.value && D.keywords.length) { D.keywords = D.keywords.slice(0, -1); drawWords(); touch(); input.focus(); } },
@@ -181,7 +181,7 @@ async function builder(root, ctx) {
 
   mount(root,
     h('div', { class: 'row', style: { marginBottom: '16px', gap: '10px', flexWrap: 'nowrap' } }, h('a', { class: 'btn ghost icon', href: '#/automations', 'aria-label': 'Back to automations' }, h('span', { class: 'flip' }, icon('arrow'))),
-      h('input', { type: 'text', class: 'auto-title', value: D.name, placeholder: 'Name this automation', 'aria-label': 'Name', disabled: readOnly, oninput: (e) => { D.name = e.target.value; drawBar(); } }),
+      h('input', { type: 'text', class: 'auto-title', value: D.name, placeholder: 'Name this automation', 'aria-label': 'Name', disabled: readOnly, oninput: (e) => { D.name = e.target.value; drafts.set(key, D); drawBar(); } }),
       id && saved.runs ? h('button', { class: 'btn sm', onclick: () => history_(saved) }, icon('clock'), 'History') : null),
     h('div', { class: 'build' }, h('div', {}, warn, flow, bar),
       h('aside', { class: 'build-side' }, h('div', { class: 'lbl', style: { marginBottom: '6px' } }, 'Try a message'), sample, h('div', { class: 'phone-frame' }, phone), h('p', { class: 'hint', style: { textAlign: 'center' } }, 'A test only. Nothing is sent or saved.'))));
@@ -234,9 +234,11 @@ async function broadcast(redo, stats) {
   };
   send.addEventListener('click', async () => {
     const { a, people } = group();
+    if (send.disabled) return;
     if (!(await confirmBox(`Send this to ${people.length} ${people.length === 1 ? 'person' : 'people'} from ${a.name}? It cannot be unsent.`, 'Send', 'primary'))) return;
+    send.disabled = true;
     const r = await guard(() => post('/broadcast', { account_id: accId, tag, ...(tpl ? { template: { name: tpl.name, language: tpl.language, params: tpl.params } } : { body: text }) }));
-    if (r) { toast(`Sent ${r.sent}, failed ${r.failed}, to send by hand ${r.manual}`); redo(); }
+    if (r) { toast(`Sent ${r.sent}, failed ${r.failed}, to send by hand ${r.manual}`); redo(); } else draw();
   });
   const tplName = h('b'), msgBox = h('div'), tplBox = h('div');
   mount(tplBox, field('Message', h('div', { class: 'row' }, tplName, h('span', { class: 'right' }), h('button', { class: 'btn sm', onclick: () => pickTemplate(group().a, { title: 'Choose a template', ok: 'Use this', hint: '{{first_name}}, {{name}} or text', onPick: (t) => { tpl = t; draw(); } }) }, 'Choose template')), 'WhatsApp only lets you message people outside the last 24 hours with an approved template. Blanks can hold {{first_name}}, {{name}} or {{handle}}.'));

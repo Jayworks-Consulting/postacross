@@ -150,6 +150,7 @@ footer { padding-block: 56px 28px; background: var(--bg); }
 @media (prefers-reduced-motion: no-preference) {
   .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
   .reveal.in { opacity: 1; transform: none; }
+  @media print { .reveal { opacity: 1; transform: none; } }
 }
 
 @media (max-width: 900px) {

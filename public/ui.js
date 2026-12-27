@@ -26,10 +26,25 @@ export function h(tag, attrs, ...kids) {
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const clear = (el) => { while (el.firstChild) el.firstChild.remove(); return el; };
-export const mount = (el, ...kids) => { clear(el); kids.flat(Infinity).forEach((k) => k != null && k !== false && el.append(k)); return el; };
+// Screens are redrawn by rebuilding them, so whoever is using the keyboard is put back where they were.
+const spot = (x) => x.getAttribute('aria-label') || x.textContent.trim();
+export const mount = (el, ...kids) => {
+  const was = document.activeElement, had = was && was !== el && el.contains(was) && spot(was);
+  const nth = had ? [...el.querySelectorAll(was.tagName)].filter((x) => spot(x) === had).indexOf(was) : -1;
+  clear(el); kids.flat(Infinity).forEach((k) => k != null && k !== false && el.append(k));
+  if (had && document.activeElement === document.body) [...el.querySelectorAll(was.tagName)].filter((x) => spot(x) === had)[nth]?.focus({ preventScroll: true });
+  return el;
+};
 
 // ---------- API ----------
-export async function api(method, path, body, opts = {}) {
+const sending = new Map(); // a second click or Enter while the same request is on its way joins it
+export function api(method, path, body, opts = {}) {
+  if (method === 'GET' || opts.raw) return call(method, path, body, opts);
+  const key = `${method} ${path} ${JSON.stringify(body || {})}`;
+  if (!sending.has(key)) sending.set(key, call(method, path, body, opts).finally(() => sending.delete(key)));
+  return sending.get(key);
+}
+async function call(method, path, body, opts) {
   let url = '/api' + path;
   if (method === 'GET' && body) { const q = new URLSearchParams(Object.entries(body).filter(([, v]) => v !== undefined && v !== null && v !== '')); if ([...q].length) url += (path.includes('?') ? '&' : '?') + q; }
   const headers = { 'x-postacross': '1', 'x-ws': String(state.ws?.id || ''), 'x-member': String(state.member?.id || ''), ...(opts.headers || {}) };
@@ -64,14 +79,14 @@ const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]):not([type
 export function modal(title, body, { actions = [], wide = false, onClose, bare = false, className = '' } = {}) {
   const prev = document.activeElement;
   let closed = false;
-  const close = () => { if (closed) return; closed = true; scrim.remove(); stack.splice(stack.indexOf(close), 1); document.removeEventListener('keydown', onKey); if (!stack.length) document.body.style.overflow = ''; onClose?.(); prev?.focus?.(); };
+  const close = () => { if (closed) return; closed = true; window.removeEventListener('hashchange', close); scrim.remove(); stack.splice(stack.indexOf(close), 1); document.removeEventListener('keydown', onKey); if (!stack.length) document.body.style.overflow = ''; onClose?.(); prev?.focus?.(); };
   const onKey = (e) => {
     if (stack[stack.length - 1] !== close) return;
     if (e.key === 'Escape') { e.preventDefault(); close(); }
     if (e.key === 'Tab') {
       const f = [...box.querySelectorAll(FOCUSABLE)].filter((x) => x.offsetParent !== null);
       if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      if (e.shiftKey && (document.activeElement === f[0] || document.activeElement === box)) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   };
@@ -88,6 +103,7 @@ export function modal(title, body, { actions = [], wide = false, onClose, bare =
   document.body.style.overflow = 'hidden';
   stack.push(close);
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close); // Back and Forward must not leave a window from another screen
   (box.querySelector('input:not([type=radio]):not([type=checkbox]):not(.hidden),textarea') || box.querySelector('.modal-f .primary') || box)?.focus?.();
   return close;
 }
@@ -157,7 +173,10 @@ function parts(ms, z) {
 }
 export const zparts = (ms) => parts(ms, tz());
 const off = (ms, z) => { const p = parts(ms, z); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(ms / 60000) * 60000; };
-export function zToEpoch(y, mo, d, hh, mi) { const z = tz(), g = Date.UTC(y, mo - 1, d, hh, mi); let r = g - off(g, z); r = g - off(r, z); return r; }
+export function zToEpoch(y, mo, d, hh, mi) {
+  const z = tz(), g = Date.UTC(y, mo - 1, d, hh, mi), a = g - off(g, z), b = g - off(a, z), fits = (t) => t + off(t, z) === g;
+  return fits(b) ? b : fits(a) ? a : Math.max(a, b);
+}
 export const pad = (n) => String(n).padStart(2, '0');
 export function toInput(ms) { const p = zparts(ms); return `${p.y}-${pad(p.mo)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}`; }
 export function fromInput(v) { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v || ''); return m ? zToEpoch(+m[1], +m[2], +m[3], +m[4], +m[5]) : null; }
@@ -169,12 +188,23 @@ export const netInfo = (n) => state.boot?.networks?.[n] || { label: n, color: '#
 export const netChip = (n, text) => h('span', { class: 'row', style: { gap: '6px', display: 'inline-flex' } }, h('i', { class: 'dot', style: { background: netInfo(n).color } }), text ?? netInfo(n).label);
 export const STATUS = {
   draft: ['Draft', ''], pending_approval: ['Needs approval', 'warn'], approved: ['Approved', 'info'], scheduled: ['Scheduled', 'info'], published: ['Published', 'good'], partial: ['Partly failed', 'bad'],
-  failed: ['Failed', 'bad'], rejected: ['Changes requested', 'bad'], manual_due: ['Post by hand', 'warn'], pending: ['Waiting', ''],
+  failed: ['Failed', 'bad'], rejected: ['Changes requested', 'bad'], manual_due: ['Post by hand', 'warn'], pending: ['Waiting', ''], sending: ['Sending', 'info'], interrupted: ['Check before retrying', 'bad'],
 };
 export const statusBadge = (s) => h('span', { class: 'badge ' + (STATUS[s]?.[1] || '') }, STATUS[s]?.[0] || s);
 export const avatar = (name, color, size = 28) => h('span', { class: 'pv-av', style: { background: color || '#64748b', width: size + 'px', height: size + 'px', fontSize: size * 0.42 + 'px' }, 'aria-hidden': 'true' }, (name || '?').trim()[0]?.toUpperCase());
 export const empty = (title, text, action, ico = 'file') => h('div', { class: 'empty' }, h('div', { class: 'ico' }, icon(ico)), h('h3', title), text ? h('p', text) : null, action || null);
-export const field = (label, input, hint) => h('div', { class: 'field' }, label ? h('label', label) : null, input, hint ? h('div', { class: 'hint' }, hint) : null);
+let fieldNo = 0;
+export const field = (label, input, hint) => {
+  // Ties the label to the control, so it is read out and clicking it lands in the box.
+  const host = [input].flat().find((x) => x instanceof Element);
+  const control = host?.matches('input,select,textarea') ? host : host?.querySelector('input,select,textarea');
+  if (control && !control.id) control.id = 'f' + ++fieldNo;
+  return h('div', { class: 'field' }, label ? h('label', { for: control?.id }, label) : null, input, hint ? h('div', { class: 'hint' }, hint) : null);
+};
+// A real button in front of the hidden file box, so it can be reached by keyboard.
+export const pickFile = (attrs, cls) => { const input = h('input', { type: 'file', class: 'hidden', ...attrs }); return [h('button', { type: 'button', class: cls, onclick: () => input.click() }, icon('upload', 14), 'Choose file'), input]; };
+// The list of attachments does not say which are videos, so a picture that will not load is tried as one.
+export const mediaThumb = (id, attrs = {}) => h('img', { alt: '', ...attrs, src: `/media/${id}/x`, onerror: (e) => e.target.replaceWith(h('video', { class: attrs.class, src: `/media/${id}/x`, muted: true, preload: 'metadata', 'aria-label': 'Attached video' })) });
 export function pageHead(title, sub, ...actions) { return h('div', { class: 'page-head' }, h('div', { class: 'grow' }, h('h1', title), sub ? h('p', sub) : null), h('div', { class: 'row' }, actions)); }
 export function tabs(items, active, onPick) {
   return h('div', { class: 'tabs', role: 'tablist' }, items.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(k === active), onclick: () => onPick(k) }, label)));

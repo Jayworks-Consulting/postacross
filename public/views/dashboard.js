@@ -1,5 +1,5 @@
 import { h, state, get, post, mount, pageHead, empty, fmtTime, fmtPct, statusBadge, guard, copy, promptBox, icon, zparts, zToEpoch, DOW } from '../ui.js';
-import { openPost } from './_post.js';
+import { openPost, toldSent } from './_post.js';
 import { bumpBadges, captureIdea } from '../app.js';
 
 export default async function render(root) {
@@ -14,10 +14,10 @@ export default async function render(root) {
   const needs = [];
   d.manual.forEach((m) => needs.push(action('send', 'warn', `Post by hand on ${state.boot.networks[m.network]?.label || m.network}`, (m.final_text || '').slice(0, 120),
     h('button', { class: 'btn sm', onclick: () => copy(m.final_text) }, 'Copy text'),
-    h('button', { class: 'btn sm primary', onclick: async () => { const url = await promptBox('Mark as posted', { label: 'Link to the live post (optional)', placeholder: 'https://…', ok: 'Mark as posted' }); if (url === null) return; await guard(() => post(`/targets/${m.target_id}/manual-posted`, { url }), 'Marked as posted'); redo(); bumpBadges(); } }, 'Mark as posted'))));
+    canWrite && h('button', { class: 'btn sm primary', onclick: async () => { const url = await promptBox('Mark as posted', { label: 'Link to the live post (optional)', placeholder: 'https://…', ok: 'Mark as posted' }); if (url === null) return; await guard(() => post(`/targets/${m.target_id}/manual-posted`, { url }), 'Marked as posted'); redo(); bumpBadges(); } }, 'Mark as posted'))));
   d.failed.forEach((p) => needs.push(action('alert', 'bad', 'A post did not go out', p.targets.find((x) => x.error)?.error || (p.body || '').slice(0, 100),
     h('button', { class: 'btn sm', onclick: () => openPost(p.id, redo) }, 'Open'),
-    h('button', { class: 'btn sm primary', onclick: async () => { await guard(() => post(`/posts/${p.id}/retry`), 'Retried'); redo(); } }, 'Retry'))));
+    canWrite && h('button', { class: 'btn sm primary', onclick: async () => { toldSent(await guard(() => post(`/posts/${p.id}/retry`))); redo(); } }, 'Retry'))));
   if (d.counts.pending) needs.push(action('approve', 'warn', `${d.counts.pending} post${d.counts.pending > 1 ? 's' : ''} waiting for approval`, 'Review before they can go out.', h('a', { class: 'btn sm primary', href: '#/approvals' }, 'Review')));
   if (d.counts.rejected) needs.push(action('compose', 'warn', `${d.counts.rejected} post${d.counts.rejected > 1 ? 's' : ''} sent back`, 'Edit and resubmit.', h('a', { class: 'btn sm', href: '#/approvals' }, 'See feedback')));
   if (d.counts.inbox_open) needs.push(action('inbox', d.counts.negative ? 'warn' : '', `${d.counts.inbox_open} open message${d.counts.inbox_open > 1 ? 's' : ''}`, d.counts.negative ? `${d.counts.negative} look unhappy (estimated from wording).` : 'Comments, messages and mentions to answer.', h('a', { class: 'btn sm', href: '#/inbox' }, 'Open inbox')));

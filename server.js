@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { timingSafeEqual } from 'node:crypto';
 import { get, all, run, setting, setSetting, ROOT, DATA } from './lib/db.js';
 import { routes, allowed, metricsIngest } from './lib/api.js';
-import { tick, PORT } from './lib/posts.js';
+import { tick, PORT, recoverInterrupted, sending } from './lib/posts.js';
 import { due, collectAccount } from './lib/channels.js';
 import { due as statsDue, fetchAccount } from './lib/stats.js';
 import { scanAll } from './lib/alerts.js';
@@ -65,7 +65,10 @@ async function readJson(req, max = 5e6) {
   const chunks = []; let n = 0;
   for await (const c of req) { n += c.length; if (n > max) throw bad('Request too large.'); chunks.push(c); }
   if (!n) return {};
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw bad('That was not valid JSON.'); }
+  let out;
+  try { out = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw bad('That was not valid JSON.'); }
+  if (!out || typeof out !== 'object') throw bad('Send a JSON object.');
+  return out;
 }
 
 const send = (res, status, body, headers = {}) => {
@@ -302,7 +305,9 @@ async function handle(req, res) {
   // ---- Static ----
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   let rel = p === '/' ? '/index.html' : p;
-  const file = resolve(join(PUB, normalize(decodeURIComponent(rel))));
+  let decoded;
+  try { decoded = decodeURIComponent(rel); } catch { return send(res, 404, 'Not found'); }
+  const file = resolve(join(PUB, normalize(decoded)));
   if (!file.startsWith(PUB + sep) || !existsSync(file) || !statSync(file).isFile()) return send(res, 404, 'Not found');
   const body = readFileSync(file);
   if (extname(file) === '.html') return html(res, 200, body);
@@ -339,6 +344,7 @@ export function startScheduler() {
   const backup = () => { try { snapshot(); } catch (e) { console.error('backup', e.message); } };
   timers.push(setInterval(backup, 3600000));
   backup();
+  recoverInterrupted();
   tick().catch(() => {});
 }
 export const stopScheduler = () => { timers.forEach(clearInterval); timers = []; };
@@ -358,10 +364,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     startScheduler();
   });
   // A host stops the service with SIGTERM on every deploy: finish what is running, then close the database cleanly.
+  let stopping = false;
+  const quit = () => { try { db.close(); } catch { /* already closed */ } process.exit(0); };
   const stop = () => {
+    if (stopping) return quit(); // asked twice: go now
+    stopping = true;
     stopScheduler();
-    server.close(() => { try { db.close(); } catch { /* already closed */ } process.exit(0); });
-    setTimeout(() => { try { db.close(); } catch { /* ignore */ } process.exit(0); }, 8000).unref();
+    server.close(() => {});
+    server.closeIdleConnections();
+    // Posts on their way are given a moment to arrive. Any that do not are marked to be checked at the next start.
+    const until = Date.now() + 25000;
+    const wait = () => (sending() && Date.now() < until ? setTimeout(wait, 250) : quit());
+    setTimeout(wait, 100);
   };
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);

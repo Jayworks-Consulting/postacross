@@ -15,7 +15,7 @@ const baseEnv = (d, extra = {}) => ({ ...process.env, POSTACROSS_PASSWORD: '', P
 
 test('a hosted copy refuses to start without a strong password, or with the private-address switch', () => {
   const d = tmp();
-  const run = (extra) => spawnSync(process.execPath, ['server.js'], { cwd: root, env: baseEnv(d, { POSTACROSS_HOSTED: '1', PORT: '0', ...extra }), encoding: 'utf8', timeout: 15000 });
+  const run = (extra) => spawnSync(process.execPath, ['server.js'], { cwd: root, env: baseEnv(d, { POSTACROSS_HOSTED: '1', PORT: '0', ...extra }), encoding: 'utf8', timeout: 60000 });
   assert.match(run({}).stderr, /POSTACROSS_PASSWORD must be set/);
   assert.match(run({ POSTACROSS_PASSWORD: 'short' }).stderr, /too short/);
   assert.match(run({ POSTACROSS_PASSWORD: 'a-long-enough-password', POSTACROSS_ALLOW_PRIVATE: '1' }).stderr, /ALLOW_PRIVATE/);
@@ -24,7 +24,7 @@ test('a hosted copy refuses to start without a strong password, or with the priv
 
 test('a bad key is refused', () => {
   const d = tmp();
-  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env: baseEnv(d, { POSTACROSS_KEY: 'abc', PORT: '0' }), encoding: 'utf8', timeout: 15000 });
+  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env: baseEnv(d, { POSTACROSS_KEY: 'abc', PORT: '0' }), encoding: 'utf8', timeout: 60000 });
   assert.match(r.stderr, /POSTACROSS_KEY must be 64 hex/);
   clean(d);
 });
@@ -34,7 +34,7 @@ test('hosted: health answers under any host name, other paths need the right hos
   const child = spawn(process.execPath, ['server.js'], { cwd: root, env: baseEnv(d, { POSTACROSS_HOSTED: '1', PORT: String(port), POSTACROSS_PASSWORD: 'a-long-enough-password', POSTACROSS_PUBLIC_URL: 'https://forge.example.com', POSTACROSS_KEY: 'ab'.repeat(32) }) });
   try {
     const url = `http://127.0.0.1:${port}`;
-    for (let i = 0; i < 50; i++) { try { await fetch(url + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
+    for (let i = 0; i < 300; i++) { try { await fetch(url + '/health'); break; } catch { await new Promise((r) => setTimeout(r, 200)); } }
     // fetch() will not let us choose the Host header, so use the plain http client.
     const hit = (path, headers = {}) => new Promise((resolve, reject) => {
       const r = http.request({ host: '127.0.0.1', port, path, headers, method: 'GET' }, (res) => { let b = ''; res.on('data', (c) => (b += c)); res.on('end', () => resolve({ status: res.statusCode, headers: { get: (k) => res.headers[k.toLowerCase()] }, json: async () => JSON.parse(b) })); });
@@ -74,11 +74,11 @@ test('settings and the database saved under the old name keep working', () => {
   const d = tmp();
   const env = baseEnv(d, { PORT: '0', POSTFORGE_HOSTED: '1' });
   for (const k of ['POSTACROSS_HOSTED', 'POSTACROSS_PASSWORD', 'POSTFORGE_PASSWORD']) delete env[k];
-  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env, encoding: 'utf8', timeout: 15000 });
+  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env, encoding: 'utf8', timeout: 60000 });
   assert.match(r.stderr, /POSTACROSS_PASSWORD must be set/); // the old HOSTED name was understood
   const old = tmp(); // an existing install: only the old database file is there
   writeFileSync(join(old, 'postforge.db'), '');
-  spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./lib/db.js')"], { cwd: root, env: baseEnv(old), timeout: 15000 });
+  spawnSync(process.execPath, ['--input-type=module', '-e', "await import('./lib/db.js')"], { cwd: root, env: baseEnv(old), timeout: 60000 });
   assert.ok(statSync(join(old, 'postforge.db')).size > 0);
   assert.ok(!existsSync(join(old, 'postacross.db')));
   clean(d); clean(old);

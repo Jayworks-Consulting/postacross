@@ -13,6 +13,7 @@ const rich = (t) => t.split(/(https?:\/\/[^\s]+|#[\p{L}\p{N}_]+|@[\p{L}\p{N}_.]+
 
 export default async function render(root, ctx) {
   const editId = ctx.params[0] ? +ctx.params[0] : null;
+  if (!['owner', 'editor'].includes(state.member?.role)) return mount(root, pageHead('Compose'), empty('Your role cannot write posts', 'Ask an owner to make you an editor. You can still see the calendar and approvals.', h('a', { class: 'btn', href: '#/calendar' }, 'Open calendar'), 'compose'));
   const accounts = state.accounts.filter((a) => a.active && !state.boot.networks[a.network]?.messaging);
   if (!accounts.length) return mount(root, pageHead('Compose'), empty('Connect an account first', 'Add an account (practice mode is safe to start with) so you have somewhere to post.', h('a', { class: 'btn primary', href: '#/accounts?add=1' }, 'Add account'), 'plug'));
   const [campaigns, categories, library] = await Promise.all([get('/r/campaigns'), get('/r/categories'), get('/r/media')]);
@@ -23,9 +24,10 @@ export default async function render(root, ctx) {
   let restored = false;
   if (editId) {
     const p = await get('/posts/' + editId);
-    Object.assign(S, { body: p.body, first_comment: p.first_comment, link: p.link, link_mode: p.link_mode, campaign_id: p.campaign_id || '', category_id: p.category_id || '', recycle_days: p.recycle_days, when: p.scheduled_at ? toInput(p.scheduled_at) : '', mode: 'schedule' });
+    Object.assign(S, { body: p.body, first_comment: p.first_comment, link: p.link, link_mode: p.link_mode, campaign_id: p.campaign_id || '', category_id: p.category_id || '', recycle_days: p.recycle_days, title: p.title, notes: p.notes, when: p.scheduled_at ? toInput(p.scheduled_at) : '', mode: 'schedule' });
     p.targets.forEach((t) => { S.selected.add(t.account_id); if (t.body_override) S.overrides[t.account_id] = t.body_override; if (t.settings && Object.keys(t.settings).length) S.settings[t.account_id] = { ...t.settings }; });
-    S.media = p.media.map((id) => library.find((m) => m.id === id)).filter(Boolean);
+    // Only the newest files are listed; an older attachment must not drop off when the post is saved.
+    S.media = p.media.map((id) => library.find((m) => m.id === id) || { id, filename: `File ${id}`, mime: '' });
   } else {
     let pre = null, saved = null;
     try { pre = JSON.parse(sessionStorage.getItem('pf_prefill') || 'null'); sessionStorage.removeItem('pf_prefill'); } catch { /* ignore */ }
@@ -86,14 +88,17 @@ export default async function render(root, ctx) {
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(180, ta.scrollHeight + 2) + 'px'; };
   const tabHost = h('div'), mediaHost = h('div', { class: 'attach' }), counterHost = h('div', { class: 'row', style: { gap: '6px' } }), checksHost = h('div', { class: 'checks', 'aria-live': 'polite' });
   const fileInput = h('input', { type: 'file', multiple: true, accept: 'image/*,video/mp4,video/quicktime,video/webm', class: 'hidden', onchange: async (e) => { await addFiles(e.target.files); e.target.value = ''; } });
+  let uploading = 0;
   async function addFiles(files) {
+    uploading++; drawBar();
     for (const f of files) {
       savedNote.textContent = `Uploading ${f.name}…`;
       const m = await guard(() => api('POST', '/media/upload', f, { raw: true, headers: { 'x-filename': encodeURIComponent(f.name || 'pasted.png'), 'content-type': 'application/octet-stream' } }));
       if (m) { S.media.push(m); library.unshift(m); }
     }
+    uploading--;
     savedNote.textContent = '';
-    drawMedia(); refresh();
+    drawMedia(); refresh(); drawBar();
   }
   const tool = (ico, label, run) => h('button', { class: 'btn ghost sm', title: label, 'aria-label': label, onclick: run }, icon(ico), h('span', { class: 'tool-label' }, label));
   const editor = h('div', { class: 'writer',
@@ -117,7 +122,7 @@ export default async function render(root, ctx) {
       // The cropped copy takes the original's place in this post.
       canCrop(m) ? h('button', { class: 'crop-btn', 'aria-label': `Crop or resize ${m.filename}`, onclick: () => cropImage(m, (saved) => { library.unshift(saved); S.media = S.media.map((x) => (x.id === m.id ? saved : x)); drawMedia(); refresh(); }) }, 'Crop') : null,
       h('button', { class: 'x', 'aria-label': `Remove ${m.filename}`, onclick: () => { S.media = S.media.filter((x) => x.id !== m.id); drawMedia(); refresh(); } }, icon('close', 14)),
-      isVideo(m) ? null : h('button', { class: 'alt' + (m.alt ? ' has' : ''), onclick: async () => { const v = await promptBox('Alt text', { label: 'Describe the image for people who cannot see it', value: m.alt || '', multiline: true }); if (v === null) return; m.alt = v; await guard(() => put('/r/media/' + m.id, { alt: v })); drawMedia(); refresh(); } }, m.alt ? 'ALT ✓' : '+ ALT'))));
+      isVideo(m) ? null : h('button', { class: 'alt' + (m.alt ? ' has' : ''), onclick: async () => { const v = await promptBox('Alt text', { label: 'Describe the image for people who cannot see it', value: m.alt || '', multiline: true }); if (v === null) return; m.alt = v; await guard(() => put('/r/media/' + m.id, { alt: v })); drawMedia(); refresh(); } }, m.alt ? ['ALT', icon('check', 11)] : '+ ALT'))));
   }
   async function pickMedia() {
     const chosen = new Set(S.media.map((m) => m.id));
@@ -260,6 +265,7 @@ export default async function render(root, ctx) {
   if (!modes.some(([k]) => k === S.mode)) S.mode = modes[0][0];
   let busy = false;
   function blocker() {
+    if (uploading) return 'Wait for the upload to finish';
     if (!selAccs().length) return 'Pick at least one account';
     if (!S.body.trim() && !S.media.length && !Object.values(S.overrides).some((x) => x.trim())) return 'Write something or attach media';
     if (over().length) return `Too long for ${over().map((a) => a.name).join(', ')}`;
@@ -273,15 +279,15 @@ export default async function render(root, ctx) {
     const b = blocker();
     mount(primary, icon(S.mode === 'now' ? 'send' : S.mode === 'queue' ? 'queue' : 'calendar'), needsReview ? 'Send for approval' : { queue: 'Add to queue', schedule: 'Schedule post', now: 'Post now' }[S.mode]);
     primary.disabled = busy || !!b;
-    draftBtn.disabled = busy || (!S.body.trim() && !S.media.length);
-    if (reviewBtn) reviewBtn.disabled = busy || !!(b && !/date|passed/.test(b));
+    draftBtn.disabled = busy || uploading > 0 || (!S.body.trim() && !S.media.length);
+    if (reviewBtn) reviewBtn.disabled = busy || uploading > 0 || !!(b && !/date|passed/.test(b));
     why.classList.toggle('problem', !!b);
     why.textContent = b || (S.mode === 'schedule' ? `${fmtDateTime(fromInput(S.when))} · ${state.ws.tz}` : S.mode === 'queue' ? 'Uses the next free time for each account' : '');
   }
   async function save(mode) {
-    if (busy) return;
+    if (busy || uploading) return;
     busy = true; drawBar();
-    const body = { id: editId || undefined, mode, body: S.body, media: S.media.map((m) => m.id), first_comment: S.first_comment, link: S.link, link_mode: S.link_mode, campaign_id: S.campaign_id || null, category_id: S.category_id || null, recycle_days: +S.recycle_days || 0,
+    const body = { id: editId || undefined, mode, title: S.title, notes: S.notes, body: S.body, media: S.media.map((m) => m.id), first_comment: S.first_comment, link: S.link, link_mode: S.link_mode, campaign_id: S.campaign_id || null, category_id: S.category_id || null, recycle_days: +S.recycle_days || 0,
       targets: selAccs().map((a) => ({ account_id: a.id, body_override: S.overrides[a.id] || '', settings: S.settings[a.id] || {} })), scheduled_at: S.when ? fromInput(S.when) : null };
     if (needsReview && mode === 'now') body.mode = 'approval';
     const r = await guard(() => post('/posts/save', body));

@@ -1,4 +1,4 @@
-import { h, state, get, post, put, del, mount, empty, guard, toast, sel, copy, confirmBox, promptBox, menu, field, fmtNum, icon } from '../ui.js';
+import { h, state, get, post, put, del, mount, empty, guard, toast, sel, copy, confirmBox, promptBox, field, fmtNum, icon } from '../ui.js';
 
 const THEMES = [['Midnight', '#0f172a', '#f8fafc', '#14b8a6'], ['Paper', '#faf7f2', '#1c1917', '#b45309'], ['Snow', '#ffffff', '#111827', '#111827'], ['Forest', '#0f2a1d', '#ecfdf3', '#4ade80'], ['Berry', '#2a0a1e', '#fdf2f8', '#f472b6'], ['Ocean', '#082f49', '#f0f9ff', '#38bdf8']];
 const SHAPES = [['pill', 'Rounded'], ['square', 'Square'], ['outline', 'Outline']];
@@ -17,7 +17,14 @@ export default async function render(root) {
     const taken = new Set(pages.map((p) => p.slug));
     let slug = slugify(name) || 'my-page', n = 2;
     while (taken.has(slug)) slug = `${slugify(name)}-${n++}`;
-    const p = await guard(() => post('/r/bio_pages', { title: name, slug, bio: '', theme: { bg: '#0f172a', fg: '#f8fafc', accent: state.ws.color, style: 'pill' }, links: [] }), 'Page created');
+    // Addresses are shared by all workspaces, so one may be taken by a page not listed here.
+    const make = () => post('/r/bio_pages', { title: name, slug, bio: '', theme: { bg: '#0f172a', fg: '#f8fafc', accent: state.ws.color, style: 'pill' }, links: [] });
+    const p = await guard(async () => {
+      for (let i = 0; i < 20; i++) {
+        try { return await make(); } catch (e) { if (!/already taken/.test(e.message)) throw e; slug = `${slugify(name) || 'my-page'}-${n++}`; }
+      }
+      return make();
+    }, 'Page created');
     if (p) { chosen = p.id; redo(); }
   };
   if (!pages.length) return mount(root, head(), h('div', { class: 'card' }, empty('Make your link page', 'Put one address in your Instagram, TikTok or X bio and list everything you want people to visit.', canEdit ? h('button', { class: 'btn primary', onclick: () => create(state.ws.brand_name || state.ws.name) }, icon('plus'), 'Create my page') : null, 'link')));

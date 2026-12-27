@@ -2,7 +2,7 @@
    Green, amber and red are for status only. The accent comes from the workspace colour. */
 :root {
   --bg: #f7f8fa; --surface: #ffffff; --surface-2: #f2f4f7; --surface-3: #e9ecf1; --line: #e6e8ee; --line-2: #d5d9e2;
-  --ink: #101828; --ink-2: #475467; --ink-3: #667085;
+  --ink: #101828; --ink-2: #475467; --ink-3: #5b6478;
   --accent: #0f766e; --accent-ink: #ffffff; --accent-text: color-mix(in srgb, var(--accent) 88%, #000); --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
   --good: #067647; --good-soft: #e7f8ef; --warn: #a15c07; --warn-soft: #fef4e2; --bad: #b42318; --bad-soft: #feeceb; --info: #175cd3; --info-soft: #ebf3ff;
   --r: 14px; --r-sm: 9px;
@@ -105,7 +105,7 @@ input[type=text], input[type=search], input[type=email], input[type=url], input[
   width: 100%; min-height: 38px; padding: 7px 11px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background-color: var(--surface); transition: border-color .15s, box-shadow .15s; }
 select { padding-right: 28px; }
 textarea { resize: vertical; min-height: 88px; line-height: 1.55; }
-input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--ink-3) 80%, transparent); }
+input::placeholder, textarea::placeholder { color: var(--ink-3); }
 input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--accent-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 @media (max-width: 900px) { input, select, textarea { font-size: 16px !important; } }
 .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; } .field > label, .lbl { font-weight: 600; font-size: 13px; color: var(--ink-2); }

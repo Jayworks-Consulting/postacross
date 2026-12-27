@@ -1,5 +1,7 @@
-import { h, state, get, post, put, mount, empty, sel, guard, toast, modal, field, skeleton, lineChart, basis, sourceBadge, fmtNum, fmtPct, fmtDate, netChip, netTile, netInfo, ago, DOW, hourLabel, dur, icon, zparts, zToEpoch } from '../ui.js';
+import { h, state, get, post, put, mount, empty, sel, guard, toast, modal, field, skeleton, lineChart, basis, sourceBadge, fmtNum, fmtPct, fmtDate, netChip, netTile, netInfo, ago, DOW, hourLabel, dur, icon, zparts, zToEpoch, pickFile } from '../ui.js';
 import { openPost } from './_post.js';
+
+const canWrite = () => ['owner', 'editor'].includes(state.member?.role);
 
 const RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '12 months']];
 const TABS = [['overview', 'Overview'], ['posts', 'Posts'], ['best', 'Best time'], ['content', 'Hashtags & formats'], ['audience', 'Audience'], ['sources', 'Automatic figures']];
@@ -40,7 +42,7 @@ function delta(now, before, { points = false, days } = {}) {
   if (now == null || before == null || (!points && !before)) return h('div', { class: 'delta none' }, 'No earlier figures to compare');
   const d = points ? (now - before) * 100 : ((now - before) / before) * 100;
   const flat = Math.abs(d) < (points ? 0.05 : 0.5);
-  return h('div', { class: 'delta ' + (flat ? '' : d > 0 ? 'up' : 'down') }, flat ? 'No change' : `${d > 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}${points ? ' points' : '%'}`, h('span', {}, ` vs previous ${days === 365 ? '12 months' : days + ' days'}`));
+  return h('div', { class: 'delta ' + (flat ? '' : d > 0 ? 'up' : 'down') }, flat ? 'No change' : `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}${points ? ' points' : '%'}`, h('span', {}, ` vs previous ${days === 365 ? '12 months' : days + ' days'}`));
 }
 const stat = (label, value, change, note) => h('div', { class: 'card kpi' }, h('span', label), h('b', value), change, note ? h('div', { class: 'small muted' }, note) : null);
 const barRow = (label, share, value, sub) => h('div', { class: 'bar-row' }, h('div', { class: 'row between', style: { flexWrap: 'nowrap' } }, h('span', { class: 'row', style: { gap: '8px', flexWrap: 'nowrap', minWidth: 0 } }, label), h('b', { class: 'nowrap' }, value)),
@@ -135,13 +137,13 @@ async function posts(q, S, redo) {
   const importCsv = () => {
     const t = h('textarea', { rows: 8, placeholder: 'post_id,account,impressions,reach,likes,comments,shares,saves,clicks\n12,Instagram,4200,3100,210,18,9,30,44', style: { fontFamily: 'ui-monospace, monospace', fontSize: '12px' } });
     modal('Import results (CSV)', h('div', {}, h('p', { class: 'muted' }, 'Posts are matched by post_id (shown under each post), by url, or by the start of the text. Add an account column when a post went to several accounts.'), t,
-      h('div', { class: 'row', style: { marginTop: '8px' } }, h('label', { class: 'btn sm' }, icon('upload'), 'Choose file', h('input', { type: 'file', accept: '.csv', class: 'hidden', onchange: async (e) => { if (e.target.files[0]) t.value = await e.target.files[0].text(); } })))), {
+      h('div', { class: 'row', style: { marginTop: '8px' } }, pickFile({ accept: '.csv', onchange: async (e) => { if (e.target.files[0]) t.value = await e.target.files[0].text(); } }, 'btn sm'))), {
       wide: true, actions: [{ label: 'Cancel' }, { label: 'Import', kind: 'primary', run: async () => { const r = await guard(() => post('/metrics/import', { csv: t.value })); if (!r) return false; toast(`${r.updated} updated${r.errors.length ? `, ${r.errors.length} skipped (${r.errors[0].error})` : ''}`); redo(); } }] });
   };
   table();
   return h('div', { class: 'card' }, h('div', { class: 'row between', style: { marginBottom: '8px' } },
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: S.missing, onchange: (e) => { S.missing = e.target.checked; table(); } }), `Only posts without results (${all.filter((r) => !r.hasMetrics).length})`),
-    h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: importCsv }, icon('upload'), 'Import results'), h('a', { class: 'btn sm', href: `/api/report.csv?from=${q.from}&to=${q.to}${q.accounts ? '&accounts=' + q.accounts : ''}` }, 'Export CSV'))),
+    h('div', { class: 'row' }, canWrite() && h('button', { class: 'btn sm', onclick: importCsv }, icon('upload'), 'Import results'), h('a', { class: 'btn sm', href: `/api/report.csv?from=${q.from}&to=${q.to}${q.accounts ? '&accounts=' + q.accounts : ''}` }, 'Export CSV'))),
     host, basis('Open a post to enter or update its results. Rate = engagements divided by impressions (or reach if impressions are blank).'));
 }
 

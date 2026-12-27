@@ -14,8 +14,13 @@ export default async function render(root, ctx) {
   const nav = h('nav', { class: 'set-nav', 'aria-label': 'Settings sections' }), host = h('div', { class: 'set-body' }), bar = h('div');
   const w = state.ws;
   const original = () => Object.fromEntries(WS_KEYS.map((k) => [k, k === 'require_approval' ? !!state.ws[k] : state.ws[k] ?? '']));
-  const draft = w ? drafts.get(w.id) || original() : {};
-  if (w) drafts.set(w.id, draft);
+  // Only what was actually edited here is carried over; anything changed elsewhere since wins.
+  const draft = w ? original() : {};
+  if (w) {
+    const kept = drafts.get(w.id);
+    for (const k of WS_KEYS) if (kept && kept.draft[k] !== kept.base[k]) draft[k] = kept.draft[k];
+    drafts.set(w.id, { draft, base: original() });
+  }
   const dirty = () => !!w && WS_KEYS.some((k) => draft[k] !== original()[k]);
   let seq = 0;
 
@@ -220,12 +225,51 @@ async function apiKeys({ redraw }) {
       h('p', { class: 'hint' }, 'Times without Z or an offset are in your workspace time zone. Each key can make up to 120 requests a minute and create 60 scheduled posts an hour.')));
 }
 
+// Which AI service writes drafts. Each keeps its own key and model, so switching back loses nothing.
+function aiGroup(s, off, redraw) {
+  const of = (id) => s.ai_providers.find((p) => p.id === id);
+  const who = h('span', {});
+  const provider = sel(s.ai_providers.map((p) => [p.id, p.label]), s.ai_provider, () => paint(), { disabled: off });
+  const key = h('input', { type: 'password', autocomplete: 'off', disabled: off, 'aria-label': 'API key' });
+  const model = h('input', { type: 'text', disabled: off });
+  const base = h('input', { type: 'url', value: s.ai_base, placeholder: 'https://api.example.com/v1', disabled: off });
+  const baseField = field('Service address', base, 'From your provider’s documentation. It must accept OpenAI-style requests and be on the internet, not on this computer. Changing it removes the saved key.');
+  const badge = h('span', {});
+  const remove = h('button', { class: 'btn', onclick: async () => { if (await guard(() => put('/settings', { ai_provider: provider.value, ai_key: '' }), 'Key removed')) done(); } }, 'Remove key');
+  const done = async () => { const b = await get('/boot'); state.boot.ai = b.ai; state.boot.aiName = b.aiName; redraw(); };
+  function paint() {
+    const p = of(provider.value);
+    key.value = '';
+    key.placeholder = p.key_set ? 'Saved. Type to replace it.' : p.hint || 'Paste the key';
+    model.value = p.model;
+    model.placeholder = 'The model name, copied from your provider';
+    baseField.style.display = p.id === 'custom' ? '' : 'none';
+    remove.style.display = p.key_set ? '' : 'none';
+    badge.className = 'badge ' + (p.key_set && p.id === s.ai_provider ? 'good' : '');
+    badge.textContent = p.id === s.ai_provider ? (p.key_set ? 'In use' : 'Off') : p.key_set ? 'Key saved, not in use' : 'Off';
+    who.textContent = p.id === 'custom' ? 'that service' : p.label;
+  }
+  const save = async () => {
+    const body = { ai_provider: provider.value, ai_model: model.value, ...(provider.value === 'custom' ? { ai_base: base.value } : {}), ...(key.value ? { ai_key: key.value } : {}) };
+    return guard(() => put('/settings', body), 'Saved');
+  };
+  paint();
+  return group('AI writing', 'Optional. With an API key from the AI service you choose, it can write and improve posts, suggest ideas and draft replies. When you press one of those buttons, your draft, topic or the message being answered is sent to that service. Without a key, built-in templates are used and nothing is sent.',
+    h('div', { class: 'row', style: { marginBottom: '12px', gap: '8px' } }, badge, h('span', { class: 'small muted' }, 'Text goes to ', who)),
+    field('AI service', provider),
+    baseField,
+    h('div', { class: 'grid g2', style: { gap: '12px' } }, field('API key', key, 'Stored encrypted.'), field('Model', model)),
+    off ? null : h('div', { class: 'row', style: { gap: '8px' } },
+      h('button', { class: 'btn primary', onclick: async () => { if (await save()) done(); } }, 'Save AI settings'),
+      h('button', { class: 'btn', onclick: async (e) => { const btn = e.currentTarget; btn.disabled = true; if (await save()) { const r = await guard(() => post('/settings/ai-test')); if (r) toast(r.message); done(); } else btn.disabled = false; } }, 'Save and test'),
+      remove));
+}
+
 async function connect({ redraw }) {
   const off = !isOwner(), s = await get('/settings');
   const root = (state.ws?.public_base_url || location.origin).replace(/\/+$/, '');
   const url = (what) => `${root}/ingest/${s.ingest_token}/${state.ws?.id}/${what}`;
-  const key = h('input', { type: 'password', autocomplete: 'off', placeholder: s.ai_key_set ? 'Saved. Type to replace it.' : 'sk-ant-…', disabled: off, 'aria-label': 'API key' });
-  const model = h('input', { type: 'text', value: s.ai_model, disabled: off });
+  const ai = aiGroup(s, off, redraw);
   return h('div', { class: 'col gap-lg' },
     group('Connected accounts', 'Social networks are connected on the Accounts screen.', h('div', { class: 'row' }, state.accounts.slice(0, 8).map((a) => netTile(a.network, 32)), h('a', { class: 'btn sm', href: '#/accounts' }, 'Manage accounts'))),
     group('Webhooks', 'Zapier, Make, n8n or your own script can send messages and post results here, so the Inbox and Analytics fill themselves.',
@@ -233,10 +277,7 @@ async function connect({ redraw }) {
         h('details', { class: 'guide' }, h('summary', 'Example of what to send'), h('pre', { class: 'code' }, `POST inbox\n{ "account": "Instagram", "kind": "comment", "author": "Maya Chen",\n  "author_handle": "maya_c", "body": "Where can I buy?", "external_id": "17895…" }\n\nPOST metrics\n{ "post_id": 42, "account": "Instagram", "impressions": 4200,\n  "likes": 210, "comments": 18, "shares": 9, "saves": 30, "clicks": 44 }`)),
         h('div', { class: 'row' }, h('span', { class: 'hint grow' }, 'Keep these private: anyone with them can add messages to this workspace.'), h('button', { class: 'btn sm danger', onclick: async () => { if (await confirmBox('Make new addresses? The old ones stop working.', 'Make new addresses')) { await guard(() => post('/settings/rotate-token'), 'New addresses created'); redraw(); } } }, 'Replace addresses'))]
         : h('div', { class: 'note' }, 'Only owners can see these addresses.')),
-    group('AI writing', 'Optional. With an Anthropic API key, Claude can write and improve posts, suggest ideas and draft replies. When you press one of those buttons, your draft, topic or the message being answered is sent to Anthropic. Without a key, built-in templates are used and nothing is sent.',
-      h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', { class: 'badge ' + (s.ai_key_set ? 'good' : '') }, s.ai_key_set ? 'On' : 'Off')),
-      h('div', { class: 'grid g2', style: { gap: '12px' } }, field('API key', key, 'Stored encrypted on this computer.'), field('Model', model)),
-      off ? null : h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: async () => { const b = { ai_model: model.value }; if (key.value) b.anthropic_key = key.value; if (await guard(() => put('/settings', b), 'Saved')) { state.boot.ai = state.boot.ai || !!key.value; redraw(); } } }, 'Save AI settings'), s.ai_key_set ? h('button', { class: 'btn', onclick: async () => { if (await guard(() => put('/settings', { anthropic_key: '' }), 'Key removed')) { state.boot.ai = false; redraw(); } } }, 'Remove key') : null)),
+    ai,
     group('Background refresh', null, toggle('Check feeds and monitors every hour', 'Only while PostAcross is running.', s.auto_refresh, (v) => guard(() => put('/settings', { auto_refresh: v }), v ? 'Hourly refresh on' : 'Hourly refresh off'), off)));
 }
 

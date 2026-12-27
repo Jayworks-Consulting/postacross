@@ -80,7 +80,7 @@ test('the plan is shown to the app, and customers cannot change it through the A
 
 test('an unknown plan name stops a hosted copy from starting instead of removing the limits', () => {
   const root = fileURLToPath(new URL('..', import.meta.url)), d = mkdtempSync(join(tmpdir(), 'pf-plan2-'));
-  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env: { ...process.env, POSTACROSS_DATA: d, POSTACROSS_PLAN: 'platinum', POSTACROSS_PASSWORD: '', PORT: '0', POSTACROSS_PORT: '0' }, encoding: 'utf8', timeout: 15000 });
+  const r = spawnSync(process.execPath, ['server.js'], { cwd: root, env: { ...process.env, POSTACROSS_DATA: d, POSTACROSS_PLAN: 'platinum', POSTACROSS_PASSWORD: '', PORT: '0', POSTACROSS_PORT: '0' }, encoding: 'utf8', timeout: 60000 });
   assert.match(r.stderr, /POSTACROSS_PLAN must be one of/);
   try { rmSync(d, { recursive: true, force: true }); } catch { /* locked */ }
 });

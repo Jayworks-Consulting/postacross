@@ -1,5 +1,5 @@
 // WhatsApp message templates: choose one to send, and write new ones for Meta to approve.
-import { h, state, get, post, mount, guard, toast, modal, field, sel, icon } from '../ui.js';
+import { h, get, post, mount, guard, toast, modal, field, sel, icon } from '../ui.js';
 
 const STATUS = { APPROVED: ['good', 'Approved'], PENDING: ['warn', 'In review'], REJECTED: ['bad', 'Rejected'], PAUSED: ['warn', 'Paused'], DISABLED: ['bad', 'Disabled'] };
 const blanks = (body) => new Set([...String(body || '').matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;

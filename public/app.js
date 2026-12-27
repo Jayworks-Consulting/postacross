@@ -15,10 +15,23 @@ let badges = {};
 export function applyAccent() {
   const c = state.ws?.color || '#0f766e';
   const r = document.documentElement.style;
-  r.setProperty('--accent', c);
-  const n = parseInt(c.slice(1), 16), lum = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
-  r.setProperty('--accent-ink', lum > 0.62 ? '#0f172a' : '#ffffff');
+  const dark = isDark(), back = dark ? '#12161d' : '#ffffff', toward = dark ? '#ffffff' : '#000000';
+  // Any colour can be chosen, so it is nudged until it can be seen on the page and read as text.
+  const fill = readable(c, back, dark ? 2.5 : 1.8, toward);
+  r.setProperty('--accent', fill);
+  r.setProperty('--accent-ink', contrast(fill, '#ffffff') >= contrast(fill, '#0f172a') ? '#ffffff' : '#0f172a');
+  r.setProperty('--accent-text', readable(fill, dark ? '#222936' : '#e9ecf1', 4.5, toward));
 }
+const rgb = (h) => { const x = h.length === 4 ? [...h.slice(1)].map((d) => d + d).join('') : h.slice(1, 7); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) || 0); };
+const luminance = (h) => rgb(h).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+function readable(color, back, ratio, toward) {
+  let out = color;
+  for (let k = 1; k <= 20 && contrast(out, back) < ratio; k++) out = '#' + rgb(color).map((v, i) => Math.round(v + (rgb(toward)[i] - v) * (k / 20)).toString(16).padStart(2, '0')).join('');
+  return out;
+}
+const isDark = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+const canWrite = () => ['owner', 'editor'].includes(state.member?.role);
 
 export async function loadBoot() {
   const b = await get('/boot');
@@ -46,7 +59,7 @@ function renderSide() {
         if (v === '__new') return newWorkspace();
         localStorage.setItem('pf_ws', v); location.reload();
       }, { 'aria-label': 'Workspace' }) : null,
-      h('a', { class: 'btn primary', href: '#/compose', onclick: closeSide }, icon('plus'), 'New post')),
+      canWrite() ? h('a', { class: 'btn primary', href: '#/compose', onclick: closeSide }, icon('plus'), 'New post') : null),
     h('nav', { class: 'nav' }, NAV.map(([group, items]) => [h('div', { class: 'nav-h' }, group), items.map(([k, label, ico]) =>
       h('a', { href: '#/' + k, 'aria-current': k === cur ? 'page' : null, onclick: closeSide }, icon(ico), label, badges[k] ? h('span', { class: 'count' }, badges[k]) : null))])),
     h('div', { class: 'side-foot' },
@@ -60,7 +73,7 @@ function renderSide() {
 }
 function renderTabbar(cur) {
   const item = (k, label, ico, cls = '') => h('a', { class: cls, href: '#/' + k, 'aria-current': k === cur ? 'page' : null }, icon(ico), label);
-  mount($('#tabbar'), item('dashboard', 'Home', 'home'), item('calendar', 'Calendar', 'calendar'), item('compose', 'Post', 'plus', 'fab'), item('inbox', 'Inbox', 'inbox'),
+  mount($('#tabbar'), item('dashboard', 'Home', 'home'), item('calendar', 'Calendar', 'calendar'), canWrite() ? item('compose', 'Post', 'plus', 'fab') : item('approvals', 'Approvals', 'approve'), item('inbox', 'Inbox', 'inbox'),
     h('button', { onclick: () => $('#side').classList.add('open') }, icon('menu'), 'More'));
 }
 
@@ -80,7 +93,7 @@ function openPalette() {
     { label: 'Add a social account', ico: 'plug', kind: 'Action', run: () => { location.hash = '#/accounts?add=1'; } },
     { label: 'Switch light or dark', ico: 'moon', kind: 'Action', run: toggleTheme },
     ...NAV.flatMap(([, items]) => items.map(([k, label, ico]) => ({ label, ico, kind: 'Screen', run: () => { location.hash = '#/' + k; } }))),
-  ];
+  ].filter((x) => canWrite() || x.kind === 'Screen' || x.ico === 'moon');
   let list = base, found = [], at = 0, timer, close;
   const input = h('input', { type: 'text', placeholder: 'Search screens, actions and posts…', 'aria-label': 'Search', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'true', 'aria-controls': 'palette-list' });
   const ul = h('ul', { id: 'palette-list', role: 'listbox' });
@@ -113,15 +126,17 @@ function openPalette() {
   draw(); input.focus();
 }
 function toggleTheme() {
-  const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
-  const t = dark ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('pf_theme', t); } catch { /* ignore */ }
+  const t = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = t; try { localStorage.setItem('pf_theme', t); } catch { /* ignore */ }
+  applyAccent();
 }
 
 async function refreshBadges() {
   if (!state.ws) return;
   try {
     const d = await get('/dashboard');
-    badges = { approvals: d.counts.pending || '', inbox: d.counts.inbox_open || '', dashboard: (d.counts.manual + d.counts.failed) || '' };
+    const next = { approvals: d.counts.pending || '', inbox: d.counts.inbox_open || '', dashboard: (d.counts.manual + d.counts.failed) || '' };
+    if (JSON.stringify(next) === JSON.stringify(badges)) return; // redrawing for nothing would close an open list
+    badges = next;
     renderSide();
   } catch { /* badges are optional */ }
 }
@@ -173,6 +188,7 @@ async function route() {
   } catch (e) {
     clearTimeout(wait);
     console.error(e);
+    if (seq !== routeSeq) return; // already on another screen
     mount(root, empty('This screen could not load', e.message, h('button', { class: 'btn', onclick: route }, 'Try again'), 'alert'));
   }
   root.focus({ preventScroll: true });
@@ -187,13 +203,16 @@ async function main() {
   $('#menu-btn').addEventListener('click', () => $('#side').classList.toggle('open'));
   $('#side-scrim').addEventListener('click', closeSide);
   window.addEventListener('hashchange', route);
+  // Anything a screen did not handle itself is still said out loud.
+  window.addEventListener('unhandledrejection', (e) => toast(e.reason?.message || 'Something went wrong', true));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyAccent);
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
     if (e.key === 'Escape') closeSide();
     if (document.querySelector('.scrim')) return;
     if (e.target.matches('input,textarea,select,[contenteditable]') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === '/') { e.preventDefault(); openPalette(); }
-    if (e.key === 'n') { location.hash = '#/compose'; e.preventDefault(); }
+    if (e.key === 'n' && canWrite()) { location.hash = '#/compose'; e.preventDefault(); }
   });
   await route();
   refreshBadges();

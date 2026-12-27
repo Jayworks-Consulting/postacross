@@ -49,6 +49,7 @@ export default async function render(root) {
   }
 
   const live = d.items.filter((i) => i.active), paused = d.items.filter((i) => !i.active);
+  if (!paused.length) show = 'live'; // the switch is hidden with nothing paused
   const list = show === 'live' ? live : paused;
   const clicks = d.items.reduce((s, i) => s + i.clicks, 0), top = Math.max(1, ...d.board.map((m) => m.clicks));
   const stat = (v, l) => h('div', { class: 'card kpi' }, h('b', fmtNum(v)), h('span', l));

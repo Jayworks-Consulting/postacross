@@ -18,7 +18,7 @@ const dates = (c) => (c.start_at || c.end_at ? `${fmtDate(c.start_at) || 'Now'} 
 
 export default async function render(root, ctx) {
   const redo = () => render(root, ctx);
-  const [camps, posts, summary] = await Promise.all([get('/r/campaigns'), get('/posts', { limit: 2000 }), get('/campaigns/summary')]);
+  const [camps, posts, summary] = await Promise.all([get('/r/campaigns'), get('/posts', { limit: 2000, order: 'desc' }), get('/campaigns/summary')]);
   const of = (id) => posts.filter((p) => p.campaign_id === id);
   if (ctx.params[0]) return detail(root, camps.find((c) => c.id === +ctx.params[0]), of(+ctx.params[0]), posts, summary, redo);
   const categories = await get('/r/categories');

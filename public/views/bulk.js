@@ -1,4 +1,4 @@
-import { h, state, post, mount, guard, toast, download, basis, icon, netTile, fmtDateTime, toInput, confirmBox } from '../ui.js';
+import { h, state, post, mount, guard, toast, download, basis, icon, netTile, fmtDateTime, toInput, confirmBox, pickFile } from '../ui.js';
 
 const csvCell = (v) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const toCsv = (rows) => rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
@@ -96,7 +96,7 @@ export default async function render(root) {
   }
 
   const drop = h('div', { class: 'drop' }, h('b', 'Drop a CSV file here'), h('div', { class: 'small muted' }, 'or paste cells copied from Excel or Google Sheets into the box below'),
-    h('div', { class: 'row' }, h('label', { class: 'btn' }, icon('upload', 14), 'Choose file', h('input', { type: 'file', accept: '.csv,.tsv,.txt,text/csv', class: 'hidden', onchange: (e) => { take(e.target.files[0]); e.target.value = ''; } }))));
+    h('div', { class: 'row' }, pickFile({ accept: '.csv,.tsv,.txt,text/csv', onchange: (e) => { take(e.target.files[0]); e.target.value = ''; } }, 'btn')));
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); take(e.dataTransfer.files[0]); });
