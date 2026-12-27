@@ -47,7 +47,7 @@ Priority: **P0** data loss or exposure, or anything that stops the product worki
 | F8 | P2 | Windows and macOS launchers did not say when Node.js was too old; Windows opened the browser before the server was ready | Version check; short delay |
 
 ## Test results
-157 of 157 pass on Windows with Node.js, and every changed script passes a syntax check. On a heavily loaded machine some earlier runs failed only because a child server took longer to start than the test allowed; those time limits were raised, with the assertions unchanged. Not yet run on the GitHub workflow.
+157 of 157 pass on Windows with Node.js, and every changed script passes a syntax check. On a heavily loaded machine some earlier runs failed only because a child server took longer to start than the test allowed; those time limits were raised, with the assertions unchanged. The GitHub workflow also passed on Ubuntu and Windows for commit 437fc78.
 
 ## Still open or not verified
 - **No network has been tried live in this audit.** Telegram video, and every adapter change, is tested against stand-ins or by reading only.
